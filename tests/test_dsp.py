@@ -13,6 +13,7 @@ from music_assistant_models.dsp import (
     HighLowPassFilter,
     HighLowPassMode,
     HighLowPassSlope,
+    LoudnessFilter,
     SafetyLimiterFilter,
     StereoWidthFilter,
     TransposeFilter,
@@ -45,6 +46,32 @@ def test_dsp_config_legacy_payload() -> None:
 
     assert config.preset_id is None
     assert config == DSPConfig(enabled=True, input_gain=-1.0, output_gain=2.0)
+
+
+def test_loudness_filter_validate() -> None:
+    """The loudness reference volume is a player volume, 1 to 100."""
+    LoudnessFilter(enabled=True, reference_volume=100).validate()
+    with pytest.raises(ValueError, match="Reference volume"):
+        LoudnessFilter(enabled=True, reference_volume=0).validate()
+
+
+def test_dsp_config_loudness_roundtrip() -> None:
+    """A loudness filter round-trips to its class."""
+    config = DSPConfig(enabled=True, filters=[LoudnessFilter(enabled=False, reference_volume=40)])
+    serialized = config.to_dict()
+
+    assert serialized["filters"][0]["type"] == "loudness"
+
+    restored = DSPConfig.from_dict(serialized)
+
+    assert restored == config
+    assert isinstance(restored.filters[0], LoudnessFilter)
+
+
+def test_dsp_config_rejects_second_loudness() -> None:
+    """A DSP config holds at most one loudness filter."""
+    with pytest.raises(ValueError, match="loudness"):
+        DSPConfig(filters=[LoudnessFilter(enabled=True), LoudnessFilter(enabled=False)]).validate()
 
 
 def test_dsp_config_preset_id_roundtrip() -> None:
