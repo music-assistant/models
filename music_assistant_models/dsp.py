@@ -355,13 +355,16 @@ DSPFilter = (
 class DSPConfig(DataClassDictMixin):
     """Model for a complete DSP configuration."""
 
-    # Enable/disable the complete DSP configuration, including input/output stages
+    # Enable/disable the complete DSP configuration
     enabled: bool = False
     # List of DSP filters that are applied in order
     filters: list[DSPFilter] = field(default_factory=list)
-    # Input gain in dB, will be applied before any other DSP filters
+    # deprecated: replaced by a Gain filter at the start of the filters, no longer applied
+    # TODO: remove after the 2.13 release
     input_gain: float = 0.0
-    # Output gain in dB, will be applied after all other DSP filters
+    # deprecated: replaced by a Gain filter at the end of the filters, ahead of a last Safety
+    # Limiter, no longer applied
+    # TODO: remove after the 2.13 release
     output_gain: float = 0.0
     # ID of the selected preset; cleared when the user changes DSP settings manually.
     preset_id: str | None = None
