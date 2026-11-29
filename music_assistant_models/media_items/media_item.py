@@ -360,7 +360,7 @@ class Track(MediaItem):
     __eq__ = _MediaItemBase.__eq__
 
     media_type: MediaType = MediaType.TRACK
-    duration: int = 0
+    duration: float = 0
     artists: UniqueList[Artist | ItemMapping] = field(default_factory=UniqueList)
     last_played: int = 0  # only available for library/database items
     album: Album | ItemMapping | None = None  # required for album tracks
@@ -426,7 +426,7 @@ class Radio(_LocalizableTitle, MediaItem):
     __eq__ = _MediaItemBase.__eq__
 
     media_type: MediaType = MediaType.RADIO
-    duration: int | None = None
+    duration: float | None = None
     # When True the tracklist changes on every fetch (get_dynamic_radio_tracks)
     # and the queue keeps refilling from it.
     is_dynamic: bool = False
@@ -455,7 +455,7 @@ class Audiobook(MediaItem):
     # type hint order matters below for our get_serializable_value helper
     authors: UniqueList[Artist | ItemMapping | str] = field(default_factory=UniqueList)
     narrators: UniqueList[Artist | ItemMapping | str] = field(default_factory=UniqueList)
-    duration: int = 0
+    duration: float = 0
     # resume point info
     # set to None if unknown/unsupported by provider
     # which will let MA fallback to an internal resume point
@@ -492,7 +492,7 @@ class PodcastEpisode(MediaItem):
 
     position: int  # sort position (set to 0 if unknown)
     podcast: Podcast | ItemMapping
-    duration: int = 0
+    duration: float = 0
     # the publisher's own episode and season number, None when it does not number them
     episode_number: int | None = None
     season: int | None = None
@@ -551,7 +551,7 @@ class SoundEffect(_LocalizableName, MediaItem):
     __hash__ = _MediaItemBase.__hash__
     __eq__ = _MediaItemBase.__eq__
 
-    duration: int = 0
+    duration: float = 0
     media_type: MediaType = MediaType.SOUND_EFFECT
 
 
@@ -574,7 +574,7 @@ class AudioSource(MediaItem):
     media_type: MediaType = MediaType.AUDIO_SOURCE
 
     # a live source has no fixed duration; kept for QueueItem compatibility
-    duration: int | None = None
+    duration: float | None = None
 
     # capability flags drive which control buttons the UI shows
     # and which commands the player controller proxies to the plugin

@@ -21,7 +21,7 @@ class MediaItemPlaybackProgressReport(DataClassDictMixin):
     uri: str
     media_type: MediaType
     name: str
-    duration: int
+    duration: float
     seconds_played: int
     fully_played: bool
     is_playing: bool

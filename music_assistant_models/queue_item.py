@@ -38,7 +38,7 @@ class QueueItem(DataClassDictMixin):
     queue_id: str
     queue_item_id: str
     name: str
-    duration: int | None
+    duration: float | None
     sort_index: int = 0
     streamdetails: StreamDetails | None = None
     media_item: PlayableMediaItemType | None = None
