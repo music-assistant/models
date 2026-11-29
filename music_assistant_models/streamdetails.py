@@ -33,7 +33,7 @@ class StreamMetadata(DataClassDictMixin):
     artist: str | None = None
     album: str | None = None
     image_url: str | None = None
-    duration: int | None = None
+    duration: float | None = None
     description: str | None = None
     uri: str | None = None
     elapsed_time: int | None = None
@@ -92,7 +92,7 @@ class StreamDetails(DataClassDictMixin):
     #############################################################################
 
     # duration of the item to stream, copied from media_item if omitted
-    duration: int | None = None
+    duration: float | None = None
 
     # total size in bytes of the item, calculated at eof when omitted
     size: int | None = None
