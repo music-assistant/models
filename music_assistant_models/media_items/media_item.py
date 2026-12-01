@@ -368,6 +368,7 @@ class Track(MediaItem):
     track_number: int = 0  # required for album tracks
     # only populated when a FULL track is requested (get_track), not on track listings
     audio_metadata: AudioMetadata | None = None
+    disc_subtitle: str | None = None  # the named disc within this album, not the recording
 
     @property
     def image(self) -> MediaItemImage | None:
