@@ -157,7 +157,7 @@ class PlayerMedia(DataClassDictMixin):
     )
 
     # optional - elapsed playback time of the currently playing media
-    elapsed_time: int | None = None
+    elapsed_time: float | None = None
     elapsed_time_last_updated: float | None = None  # UTC timestamp
 
     @property
