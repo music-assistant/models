@@ -474,3 +474,13 @@ def test_pairing_code_format_roundtrips() -> None:
     restored = ConfigEntry.from_dict(entry.to_dict())
 
     assert restored.format == "###-###"
+
+
+def test_destructive_roundtrips() -> None:
+    """Round-trip the `destructive` flag of an action through to_dict/from_dict."""
+    entry = ConfigEntry(key="reset", type=ConfigEntryType.ACTION, destructive=True)
+
+    restored = ConfigEntry.from_dict(entry.to_dict())
+
+    assert restored.destructive is True
+    assert ConfigEntry(key="other", type=ConfigEntryType.ACTION).destructive is False
