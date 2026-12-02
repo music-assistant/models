@@ -392,6 +392,13 @@ class Player(DataClassDictMixin):
     # can also be instance id of an entire provider if all players can group with each other
     can_group_with: set[str] = field(default_factory=set)
 
+    # groupable_with: return set of player_id's this player can be put in a group with,
+    # whatever any of the players plays now. Unlike can_group_with, it keeps the players
+    # that lead a playing group and is not empty while this player is synced, so it is
+    # the list to check the members of a new group against (e.g. two zones that each
+    # play with their own leader, both leaders in one new whole home group).
+    groupable_with: set[str] = field(default_factory=set)
+
     # synced_to: player_id of the player this player is currently synced to
     # also referred to as "sync leader"
     synced_to: str | None = None

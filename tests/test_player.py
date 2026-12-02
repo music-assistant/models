@@ -121,6 +121,20 @@ def test_queue_session_id_is_kept_out_of_repr() -> None:
     assert "abcd1234" not in repr(media)
 
 
+def test_groupable_with_serialize_roundtrip() -> None:
+    """A player keeps the players it can be put in a group with across serialization."""
+    player = _player()
+    player.groupable_with = {"kitchen", "office"}
+    assert Player.from_dict(player.to_dict()).groupable_with == {"kitchen", "office"}
+
+
+def test_payload_without_groupable_with_key_deserializes() -> None:
+    """Payloads from older servers without the groupable_with key still deserialize."""
+    legacy = _player().to_dict()
+    legacy.pop("groupable_with", None)
+    assert Player.from_dict(legacy).groupable_with == set()
+
+
 def test_private_defaults_to_false() -> None:
     """A player is only private when its provider marks it as such."""
     assert _player().private is False
