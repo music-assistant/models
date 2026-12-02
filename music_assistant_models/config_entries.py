@@ -173,6 +173,9 @@ class ConfigEntry(DataClassDictMixin):
     requires_reload: bool = False
     # advanced: mark this setting as advanced (e.g. hide behind an advanced toggle in frontend)
     advanced: bool = False
+    # destructive: an ACTION that removes data the user cannot get back; a client asks
+    # for confirmation before running it
+    destructive: bool = False
     # translation_params / category_translation_params: optional positional arguments for the
     # {0}/{1} placeholders in this entry's label/description and category translation, provided
     # by the implementer.
