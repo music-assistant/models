@@ -89,3 +89,23 @@ def test_payload_without_ended_key_deserializes() -> None:
     legacy = _queue().to_dict()
     legacy.pop("ended", None)
     assert PlayerQueue.from_dict(legacy).ended is False
+
+
+def test_crossfade_available_defaults_to_true() -> None:
+    """A fresh queue allows crossfade to be switched on."""
+    assert _queue().crossfade_available is True
+
+
+def test_crossfade_available_serialize_roundtrip() -> None:
+    """A queue that can not crossfade survives a to_dict -> from_dict round-trip."""
+    queue = _queue()
+    queue.crossfade_available = False
+    restored = PlayerQueue.from_dict(queue.to_dict())
+    assert restored.crossfade_available is False
+
+
+def test_payload_without_crossfade_available_key_deserializes() -> None:
+    """Payloads from older servers without the crossfade_available key still deserialize."""
+    legacy = _queue().to_dict()
+    legacy.pop("crossfade_available", None)
+    assert PlayerQueue.from_dict(legacy).crossfade_available is True

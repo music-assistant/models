@@ -49,6 +49,10 @@ class PlayerQueue(DataClassDictMixin):
     # (i.e. crossfade is on, smart is preferred, and smart fades are available). Derived at runtime
     # by the server, read-only and not persisted; lets clients show a smart-fades indicator.
     smart_fades_active: bool = False
+    # crossfade_available: whether crossfade can be switched on for this queue with the playback
+    # method of its player. Derived at runtime by the server, read-only and not persisted; when
+    # False, clients show the crossfade toggle as unavailable (the server refuses to enable it).
+    crossfade_available: bool = True
     # smart_shuffle_active: True when smart shuffle is in effect (enabled and shuffle on, or
     # radio mode active). Derived at runtime by the server, read-only and not persisted; lets
     # clients show the indicator and disable the plain shuffle toggle.
