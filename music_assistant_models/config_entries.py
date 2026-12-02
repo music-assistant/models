@@ -135,6 +135,8 @@ class ConfigEntry(DataClassDictMixin):
     # separators (e.g. "123456" for "###-###").
     # Submit codes as strings (leading zeros); leave default_value unset so a
     # required code blocks submission until the user entered it.
+    # For STRING entries, 'multiline' shows a text area for text of more than
+    # one line, such as a description in the user's own words.
     format: str | None = None
     # description [optional]: extended description of the setting.
     description: str | None = None
