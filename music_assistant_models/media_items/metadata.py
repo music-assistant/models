@@ -254,6 +254,11 @@ class MediaItemMetadata(DataClassDictMixin):
             if new_val is None:
                 continue
             cur_val = getattr(self, fld.name)
+            if fld.name == "images" and cur_val and new_val:
+                # a provider can change an image path (such as a new album id), so drop its
+                # stored images of a type it sends now when they are not among the new ones
+                sent = {(img.provider, img.type) for img in new_val}
+                cur_val = [x for x in cur_val if x in new_val or (x.provider, x.type) not in sent]
             if isinstance(cur_val, list) and isinstance(new_val, list):
                 new_val = UniqueList(merge_lists(cur_val, new_val))
                 setattr(self, fld.name, new_val)
