@@ -103,6 +103,7 @@ class ServerInfoMessage(DataClassORJSONMixin):
     has_remote_access: bool = False  # added in schema version 32 (MA v2.10)
     unsupported_install: bool = False  # added in schema version 87 (MA v2.11)
     dev_mode: bool = False  # added in schema version 112 (MA v2.11)
+    unsupported_cpu: bool = False  # added in schema version 131 (MA v2.11)
 
     @classmethod
     def __post_serialize__(cls, d: dict[str, Any]) -> dict[str, Any]:
