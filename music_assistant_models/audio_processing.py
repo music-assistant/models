@@ -95,6 +95,8 @@ class AudioDSPDetails(DataClassDictMixin):
     output_gain: float = 0.0
     # ID of the selected preset; cleared when the user changes DSP settings manually.
     preset_id: str | None = None
+    # The saved room correction that plays on this output, None while a measurement previews one.
+    room_correction_name: str | None = None
 
 
 @dataclass(kw_only=True)
