@@ -484,3 +484,13 @@ def test_destructive_roundtrips() -> None:
 
     assert restored.destructive is True
     assert ConfigEntry(key="other", type=ConfigEntryType.ACTION).destructive is False
+
+
+def test_step_roundtrips() -> None:
+    """Round-trip the slider `step` of a ranged entry through to_dict/from_dict."""
+    entry = ConfigEntry(key="score", type=ConfigEntryType.FLOAT, range=(0, 1), step=0.01)
+
+    restored = ConfigEntry.from_dict(entry.to_dict())
+
+    assert restored.step == 0.01
+    assert ConfigEntry(key="other", type=ConfigEntryType.FLOAT).step is None

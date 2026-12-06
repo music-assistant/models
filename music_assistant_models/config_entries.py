@@ -129,6 +129,9 @@ class ConfigEntry(DataClassDictMixin):
     options: list[ConfigValueOption] = field(default_factory=list)
     # range [optional]: select values within range
     range: tuple[int, int] | None = None
+    # step [optional]: step size of the slider for a ranged entry, when the default step
+    # (0.5 for FLOAT, 1 for INTEGER) does not fit the range (e.g. 0.01 for a 0..1 range)
+    step: float | None = None
     # format [optional]: for PAIRING_CODE entries, the shape of the code:
     # '#' = digit box, 'X' = alphanumeric box (uppercase), any other character
     # is a rendered separator (e.g. '-'). The value is the code WITHOUT
