@@ -242,6 +242,20 @@ class ArtistEntityType(StrEnum):
         return cls.UNKNOWN
 
 
+class LyricsKind(StrEnum):
+    """Enum for the kind of a lyric track."""
+
+    MAIN = "main"
+    TRANSLATION = "translation"
+    PRONUNCIATION = "pronunciation"
+    UNKNOWN = "unknown"
+
+    @classmethod
+    def _missing_(cls, value: object) -> LyricsKind:  # noqa: ARG003
+        """Set default enum member if an unknown value is provided."""
+        return cls.UNKNOWN
+
+
 class ContentType(StrEnum):
     """Enum with audio content/container types supported by ffmpeg."""
 
@@ -652,6 +666,7 @@ class PlayerFeature(StrEnum):
     SET_MEMBERS = "set_members"
     MULTI_DEVICE_DSP = "multi_device_dsp"
     SEEK = "seek"
+    ACCURATE_TIME = "accurate_time"
     NEXT_PREVIOUS = "next_previous"
     PLAY_ANNOUNCEMENT = "play_announcement"
     ENQUEUE = "enqueue"
