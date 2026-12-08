@@ -38,8 +38,8 @@ class OutputProtocol(DataClassDictMixin):
     - Derived transports riding on another output (e.g. Sendspin over AirPlay)
     """
 
-    output_protocol_id: str  # Unique ID: "native" or protocol player_id
-    name: str  # Display name: "Native (Sonos)" or "AirPlay"
+    output_protocol_id: str  # Unique ID: "native" or protocol id
+    name: str  # Display name, e.g. "Sonos" or "AirPlay"
     protocol_domain: str  # e.g., "airplay", "dlna"
 
     is_native: bool = False  # True if this is the player's native output
@@ -389,11 +389,11 @@ class Player(DataClassDictMixin):
     static_group_members: UniqueList[str] = field(default_factory=UniqueList)
 
     # can_group_with: return set of player_id's this player can group/sync with
-    # can also be instance id of an entire provider if all players can group with each other
     can_group_with: set[str] = field(default_factory=set)
 
     # synced_to: player_id of the player this player is currently synced to
-    # also referred to as "sync leader"
+    # also referred to as "sync leader"; the id as the device reports it
+    # when that leader is not a known player
     synced_to: str | None = None
 
     # return active sound mode for this player
@@ -408,16 +408,14 @@ class Player(DataClassDictMixin):
     # active_source: return active source (id) for this player
     # this can be a player native source id as defined in 'source list'
     # or a Music Assistant queue id, if Music Assistant is the active source.
-    # When set to known, the player provider has no accurate information about the source.
-    # In that case, the player manager will try to find out the active source.
+    # A synced or grouped player has the active source of the player it follows.
     active_source: str | None = None
 
     # source_list: return list of available (native) sources for this player
     source_list: UniqueList[PlayerSource] = field(default_factory=UniqueList)
 
-    # active_group: return player_id of the active group for this player (if any)
-    # if the player is grouped and a group is active,
-    # this should be set to the group's player_id by the group player implementation.
+    # active_group: return player_id of the active group for this player (if any):
+    # a group player, powered on or active, that has this player as a member
     active_group: str | None = None
 
     # current_media: return current active/loaded item on the player
@@ -448,35 +446,40 @@ class Player(DataClassDictMixin):
     icon: str = "speaker"
 
     # group_volume: if the player is a player group or syncgroup master,
-    # this will return the average volume of all child players
+    # this will return the volume of the loudest (powered on) child player
     # if not a group player, this is just the player's volume
     # None if no child players support volume control
     group_volume: int | None = None
 
     # group_volume_muted: if the player is a player group or syncgroup master,
-    # this will return True if all child players are muted.
-    # None if no child players support mute control.
+    # this will return True if all child players are muted, False if none is.
+    # None if they differ or no child players support mute control.
     group_volume_muted: bool | None = None
 
     # extra_attributes: additional (player specific) attributes for this player
     extra_attributes: dict[str, EXTRA_ATTRIBUTES_TYPES] = field(default_factory=dict)
 
-    # power_control: the power control attached to this player (set by config)
+    # power_control: the power control of this player: "native", "fake", "none" or the id
+    # of a player control; the one picked in the player config, else "native" if the
+    # player supports power, else "none"
     power_control: str = PLAYER_CONTROL_NONE
 
-    # volume_control: the volume control attached to this player (set by config)
+    # volume_control: where a volume command for this player goes right now: "native",
+    # "fake", "none" or the id of a protocol or player control; the one picked in the
+    # player config, else resolved automatically
     volume_control: str = PLAYER_CONTROL_NONE
 
-    # mute_control: the volume control attached to this player (set by config)
+    # mute_control: where a mute command for this player goes right now,
+    # with the same values as volume_control
     mute_control: str = PLAYER_CONTROL_NONE
 
-    # output_protocols: all available output methods for this player
-    # Includes native output (if PLAY_MEDIA supported) + protocol outputs
-    # This is the public API - computed from internal linked_protocols
+    # output_protocols: all output methods of this player, sorted by priority
+    # Includes native output (if PLAY_MEDIA supported) + protocol outputs,
+    # also those that are not available right now (see their available flag)
     output_protocols: list[OutputProtocol] = field(default_factory=list)
 
     # active_output_protocol: which output protocol is currently being used for playback
-    # Can be "native" or a protocol player_id
+    # Can be "native" or a protocol id
     # None means no playback in progress or native playback without explicit selection
     active_output_protocol: str | None = None
 
@@ -486,7 +489,7 @@ class Player(DataClassDictMixin):
     # (e.g. "pairing_required", "password_required"); None when no setup is needed
     setup_reason: str | None = None
 
-    # has_setup_flow: if True, this player (or a protocol child it wraps) offers an
+    # has_setup_flow: if True, one of the protocols of this player offers an
     # interactive setup flow that can also be re-run on demand (reconfigure/re-pair),
     # regardless of whether setup is currently needed
     has_setup_flow: bool = False
@@ -511,8 +514,9 @@ class Player(DataClassDictMixin):
     # last_seen: unix (utc) timestamp at which the player was last seen available
     last_seen: float | None = None
 
-    # unavailable_since: unix (utc) timestamp since when the player has no available
-    # protocol, or None while it is available
+    # unavailable_since: unix (utc) timestamp since when the device of the player can not
+    # be reached, or None while it can. It follows the device, not available: a player
+    # switched off at its power control can be available while this is set.
     unavailable_since: float | None = None
 
     # protocols: the protocols this player is made up of, with their role and state
