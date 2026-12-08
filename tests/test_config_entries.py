@@ -548,6 +548,20 @@ def test_update_checks_every_item_of_a_multi_value_entry() -> None:
     assert conf.update({"sources": ["radio", "tv"]}) == {"values/sources"}
 
 
+def test_update_keeps_a_stored_item_of_a_multi_value_entry_that_is_no_longer_offered() -> None:
+    """Accept a new list that keeps a stored item whose option went away."""
+    entry = ConfigEntry(
+        key="sources",
+        type=ConfigEntryType.STRING,
+        multi_value=True,
+        default_value=[],
+        options=[ConfigValueOption("radio"), ConfigValueOption("tv")],
+    )
+    conf = PlayerConfig.parse([entry], _player_raw(values={"sources": ["vinyl"]}))
+
+    assert conf.update({"sources": ["vinyl", "radio"]}) == {"values/sources"}
+
+
 def test_update_accepts_any_value_for_an_entry_without_options() -> None:
     """Leave an entry that offers no options free to hold any value."""
     entry = ConfigEntry(key="name_suffix", type=ConfigEntryType.STRING, required=False)
