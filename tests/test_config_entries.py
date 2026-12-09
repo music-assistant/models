@@ -9,6 +9,7 @@ from music_assistant_models.config_entries import (
     UI_ONLY,
     ConfigEntry,
     ConfigEntryTypeMap,
+    ConfigValueOption,
     ConfigValueType,
     PlayerConfig,
     ProviderConfig,
@@ -494,3 +495,76 @@ def test_step_roundtrips() -> None:
 
     assert restored.step == 0.01
     assert ConfigEntry(key="other", type=ConfigEntryType.FLOAT).step is None
+
+
+def _volume_control_config(stored: str | None = None) -> PlayerConfig:
+    """Build a player config with a volume control entry that offers native and none."""
+    entry = ConfigEntry(
+        key="volume_control",
+        type=ConfigEntryType.STRING,
+        default_value="native",
+        options=[
+            ConfigValueOption("native"),
+            ConfigValueOption("dlna--1", disabled=True),
+            ConfigValueOption("none"),
+        ],
+    )
+    values = {"volume_control": stored} if stored is not None else {}
+    return cast("PlayerConfig", PlayerConfig.parse([entry], _player_raw(values=values)))
+
+
+def test_update_rejects_a_value_that_is_not_offered() -> None:
+    """Reject a new value that is no option of the entry, or only a disabled one."""
+    for value in ("dlna--2", "dlna--1"):
+        with pytest.raises(InvalidConfigValueError, match="is not a valid value"):
+            _volume_control_config().update({"volume_control": value})
+
+    conf = _volume_control_config()
+    assert conf.update({"volume_control": "none"}) == {"values/volume_control"}
+
+
+def test_update_keeps_accepting_a_stored_value_that_is_no_longer_offered() -> None:
+    """Keep a stored value whose option went away, and accept it submitted unchanged or reset."""
+    conf = _volume_control_config(stored="dlna--2")
+    assert conf.get_value("volume_control") == "dlna--2"
+
+    assert conf.update({"volume_control": "dlna--2"}) == set()
+    assert conf.update({"volume_control": None}) == {"values/volume_control"}
+
+
+def test_update_checks_every_item_of_a_multi_value_entry() -> None:
+    """Reject a list that holds one value the entry does not offer."""
+    entry = ConfigEntry(
+        key="sources",
+        type=ConfigEntryType.STRING,
+        multi_value=True,
+        default_value=[],
+        options=[ConfigValueOption("radio"), ConfigValueOption("tv")],
+    )
+    conf = PlayerConfig.parse([entry], _player_raw())
+
+    with pytest.raises(InvalidConfigValueError, match="is not a valid value"):
+        conf.update({"sources": ["radio", "vinyl"]})
+    assert conf.update({"sources": ["radio", "tv"]}) == {"values/sources"}
+
+
+def test_update_keeps_a_stored_item_of_a_multi_value_entry_that_is_no_longer_offered() -> None:
+    """Accept a new list that keeps a stored item whose option went away."""
+    entry = ConfigEntry(
+        key="sources",
+        type=ConfigEntryType.STRING,
+        multi_value=True,
+        default_value=[],
+        options=[ConfigValueOption("radio"), ConfigValueOption("tv")],
+    )
+    conf = PlayerConfig.parse([entry], _player_raw(values={"sources": ["vinyl"]}))
+
+    assert conf.update({"sources": ["vinyl", "radio"]}) == {"values/sources"}
+
+
+def test_update_accepts_any_value_for_an_entry_without_options() -> None:
+    """Leave an entry that offers no options free to hold any value."""
+    entry = ConfigEntry(key="name_suffix", type=ConfigEntryType.STRING, required=False)
+    conf = PlayerConfig.parse([entry], _player_raw())
+
+    assert conf.update({"name_suffix": "anything"}) == {"values/name_suffix"}
