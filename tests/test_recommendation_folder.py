@@ -14,7 +14,7 @@ def test_recommendation_folder_descriptor_defaults() -> None:
         name="Recently played",
         icon="mdi-motion-play",
     )
-    assert folder.enabled_by_default is True
+    assert folder.enabled_by_default is False
     assert folder.type is RecommendationFolderType.DEFAULT
     assert folder.is_playable is False
     assert folder.supports_provider_filter is False
@@ -25,15 +25,15 @@ def test_recommendation_folder_descriptor_defaults() -> None:
 def test_recommendation_folder_enabled_by_default_roundtrip() -> None:
     """enabled_by_default serializes and deserializes."""
     folder = RecommendationFolder(
-        item_id="random_albums",
+        item_id="in_progress",
         provider="library",
-        name="Random albums",
-        enabled_by_default=False,
+        name="In progress",
+        enabled_by_default=True,
     )
     data = folder.to_dict()
-    assert data["enabled_by_default"] is False
+    assert data["enabled_by_default"] is True
     restored = RecommendationFolder.from_dict(data)
-    assert restored.enabled_by_default is False
+    assert restored.enabled_by_default is True
 
 
 def test_recommendation_folder_supports_provider_filter_roundtrip() -> None:

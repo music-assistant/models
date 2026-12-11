@@ -694,9 +694,10 @@ class RecommendationFolder(BrowseFolder):
     )
     subtitle: str | None = None  # optional subtitle for the recommendation
     type: RecommendationFolderType = RecommendationFolderType.DEFAULT
-    # rows off by default are noisier (e.g. random or raw play-history); the client
-    # hides them until the user opts in. Only meaningful on the descriptor (rows) response.
-    enabled_by_default: bool = True
+    # the client hides a row that is off by default until the user turns it on; a provider
+    # only turns on the rows the core team agreed to show every user. Only meaningful on
+    # the descriptor (rows) response.
+    enabled_by_default: bool = False
     # whether this row's items endpoint accepts a source-provider filter
     supports_provider_filter: bool = False
     # whether this row's items endpoint can leave out fully played items
