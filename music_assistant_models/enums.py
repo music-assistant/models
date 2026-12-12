@@ -723,6 +723,12 @@ class EventType(StrEnum):
     PLAYER_SLEEP_TIMER_UPDATED = "player_sleep_timer_updated"
     DSP_PRESETS_UPDATED = "dsp_presets_updated"
     DSP_IRS_UPDATED = "dsp_irs_updated"
+    # object_id = room correction session id, data = the session
+    ROOM_CORRECTION_SESSION_UPDATED = "room_correction_session_updated"
+    # object_id = id of the player that owns the profiles, data = its room correction profiles
+    ROOM_CORRECTION_PROFILES_UPDATED = "room_correction_profiles_updated"
+    # object_id = id of the player that owns the profiles, data = its room correction setting
+    ROOM_CORRECTION_SETTING_UPDATED = "room_correction_setting_updated"
     QUEUE_ADDED = "queue_added"
     QUEUE_UPDATED = "queue_updated"
     QUEUE_ITEMS_UPDATED = "queue_items_updated"
