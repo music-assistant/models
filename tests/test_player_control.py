@@ -11,7 +11,7 @@ def test_volume_step_capability_round_trips_without_callbacks() -> None:
     """Expose step support to clients while keeping callbacks server-side."""
     control = PlayerControl(
         id="media_player.cxnv2",
-        provider="hass",
+        provider="hass",  # codespell:ignore hass
         name="CXNv2",
         supports_volume_step=True,
         volume_up=_step,
