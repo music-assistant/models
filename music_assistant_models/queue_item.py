@@ -49,6 +49,8 @@ class QueueItem(DataClassDictMixin):
     origin: QueueItemOrigin | None = None
     # the user whose progress and play history a play of this item counts for
     userid: str | None = None
+    # set on an item Autoplay added after what was picked to play, so clients can show it apart
+    added_by_autoplay: bool = False
 
     # extra_attributes: additional attributes for this QueueItem to store/forward
     # additional data that is not part of the standard model
