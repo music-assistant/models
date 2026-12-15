@@ -756,6 +756,8 @@ class EventType(StrEnum):
     AUTH_SESSION = "auth_session"
     # auth_signin_methods_updated: the sign-in methods the login page can offer changed
     AUTH_SIGNIN_METHODS_UPDATED = "auth_signin_methods_updated"
+    # the profile, preferences or player access of a user changed; object_id is the user id
+    USER_UPDATED = "user_updated"
     CORE_STATE_UPDATED = "core_state_updated"
     # community_catalog_updated: the community catalog, or what is installed from it, changed
     COMMUNITY_CATALOG_UPDATED = "community_catalog_updated"
