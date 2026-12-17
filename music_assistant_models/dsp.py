@@ -344,8 +344,6 @@ class LoudnessFilter(DSPFilterBase):
     # Volume (1-100) at which loudness adds no bass, None until loudness is switched on and the
     # server sets it from the player's volume
     reference_volume: int | None = None
-    # Bass boost in dB at the player's current volume, set only in the playback details
-    bass_db: float | None = None
 
     def validate(self) -> None:
         """Validate the Loudness filter."""
