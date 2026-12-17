@@ -24,6 +24,8 @@ class TopItemResult(DataClassORJSONMixin):
 
     item: ItemMapping
     play_count: int
+    listening_seconds: float | None = None  # estimated, set by commands that report it
+    artists: list[ItemMapping] | None = None  # a track's artists, set by commands that include them
 
 
 @dataclass(kw_only=True)
@@ -51,7 +53,11 @@ class DailyStats(DataClassORJSONMixin):
 
 @dataclass(kw_only=True)
 class ListeningSummary(DataClassORJSONMixin):
-    """Aggregated listening statistics for a time period."""
+    """Aggregated listening statistics for a time period.
+
+    The listening time is an estimate: each completed play counts at the length of its track.
+    The unique counts only cover plays that resolve to a library item.
+    """
 
     period: str
     period_start: float
@@ -96,3 +102,27 @@ class ListeningTimeItem(DataClassORJSONMixin):
     name: str
     minutes: float
     item: ItemMapping | None = None  # the artist when grouped by artist, None for a genre
+
+
+@dataclass(kw_only=True)
+class SeasonalWrap(DataClassORJSONMixin):
+    """A recap of one user's listening over a finished three-month season.
+
+    summary.period, the ISO date of the season's first day, identifies the wrap;
+    summary.period_start and summary.period_end bound the season.
+    """
+
+    summary: ListeningSummary
+    days_listened: int  # days with at least one play
+    longest_streak: int  # longest run of consecutive days with a play
+    busiest_day: TimeSeriesPoint  # the day with the most plays
+    top_artists: list[TopItemResult]  # ranked, each with listening_seconds
+    top_tracks: list[TopItemResult]  # ranked, each with artists
+    genres: list[DistributionItem]  # plays per genre
+    decades: list[DistributionItem]  # plays per release decade
+    listening_activity: list[HeatmapPoint]  # plays per hour and weekday
+    # the season before, only when the user's history covers it
+    previous_summary: ListeningSummary | None = None
+    # artists first played this season, only when the history reaches back far enough to tell
+    new_artists: int | None = None
+    top_new_artist: TopItemResult | None = None  # the most played of the new artists
