@@ -732,6 +732,9 @@ class EventType(StrEnum):
     ROOM_CORRECTION_PROFILES_UPDATED = "room_correction_profiles_updated"
     # object_id = id of the player that owns the profiles, data = its room correction setting
     ROOM_CORRECTION_SETTING_UPDATED = "room_correction_setting_updated"
+    # object_id is not set, data = the stored microphone calibrations as
+    # room_correction/calibration/list returns them, newest first
+    ROOM_CORRECTION_CALIBRATIONS_UPDATED = "room_correction_calibrations_updated"
     QUEUE_ADDED = "queue_added"
     QUEUE_UPDATED = "queue_updated"
     QUEUE_ITEMS_UPDATED = "queue_items_updated"
