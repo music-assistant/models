@@ -26,6 +26,7 @@ def test_session_round_trips_with_a_result() -> None:
         "channels": ["FL", "FR"],
         "state": "result",
         "preview": "parametric",
+        "recordings_kept": True,
         "result": {
             "variants": {"parametric": {}, "bass_timing": {"not_allowed": "quick"}},
             "design": {"options": {"pair_cancel": True}},
@@ -38,6 +39,7 @@ def test_session_round_trips_with_a_result() -> None:
     session = RoomCorrectionSession.from_dict(data)
 
     assert session.state == RoomCorrectionState.RESULT
+    assert session.recordings_kept
     assert session.result is not None
     variants = session.result.variants
     assert variants[RoomCorrectionVariant.BASS_TIMING].not_allowed == RoomCorrectionErrorCode.QUICK

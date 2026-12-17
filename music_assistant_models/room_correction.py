@@ -648,3 +648,6 @@ class RoomCorrectionSession(DataClassDictMixin):
     progress: RoomCorrectionProgress | None = None
     # why the last step failed or the session ended, cleared once a step succeeds
     error: RoomCorrectionErrorCode | None = None
+    # started with keep_recordings: its recordings are written to the server and can be
+    # downloaded while they are kept
+    recordings_kept: bool = False
