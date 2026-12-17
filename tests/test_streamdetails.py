@@ -96,6 +96,11 @@ def test_crossfade_mode_voice_over() -> None:
     assert CrossfadeMode("voice_over") is CrossfadeMode.VOICE_OVER
 
 
+def test_crossfade_mode_level_crossfade() -> None:
+    """The level_crossfade crossfade mode deserializes to its own member."""
+    assert CrossfadeMode("level_crossfade") is CrossfadeMode.LEVEL_CROSSFADE
+
+
 def test_queue_session_id_is_not_serialized() -> None:
     """queue_session_id is server-internal and must not be sent to clients."""
     sd = _make_streamdetails()
