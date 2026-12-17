@@ -15,6 +15,7 @@ from .access import ProviderAccess as ProviderAccess  # noqa: PLC0414
 from .constants import SECURE_STRING_SUBSTITUTE
 from .enums import ConfigEntryType, PlayerType, ProviderStatus, ProviderType
 from .errors import InvalidConfigValueError
+from .queue_ids import client_queue_id
 from .translations import TranslatableText, resolve_translation, translations_active
 
 LOGGER = logging.getLogger(__name__)
@@ -743,6 +744,12 @@ class PlayerQueueConfig(Config):
     """PlayerQueue Configuration."""
 
     queue_id: str
+
+    def __post_serialize__(self, d: dict[str, Any]) -> dict[str, Any]:
+        """Name the queue by the id API clients know it by; keep the base behavior."""
+        d = super().__post_serialize__(d)
+        d["queue_id"] = client_queue_id(d["queue_id"])
+        return d
 
     def _translation_owner(self) -> str | None:
         # queue config entries are owned by the player_queues core controller's strings

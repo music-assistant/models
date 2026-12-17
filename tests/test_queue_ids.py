@@ -4,7 +4,9 @@ from collections.abc import Iterator
 
 import pytest
 
-from music_assistant_models.enums import PlayerType
+from music_assistant_models.config_entries import PlayerQueueConfig
+from music_assistant_models.enums import EventType, PlayerType
+from music_assistant_models.event import MassEvent
 from music_assistant_models.player import DeviceInfo, Player, PlayerMedia
 from music_assistant_models.player_queue import PlayerQueue
 from music_assistant_models.queue_ids import CLIENT_QUEUE_ID_RESOLVER, client_queue_id
@@ -67,6 +69,7 @@ def test_ids_stay_as_they_are_without_a_resolver() -> None:
     assert queue["current_item"]["queue_id"] == QUEUE_ID
     assert queue["next_item"]["queue_id"] == QUEUE_ID
     assert _queue_item("stored").to_cache()["queue_id"] == QUEUE_ID
+    assert PlayerQueueConfig(values={}, queue_id=QUEUE_ID).to_raw()["queue_id"] == QUEUE_ID
     assert player["active_source"] == QUEUE_ID
     assert player["current_media"]["source_id"] == QUEUE_ID
 
@@ -83,6 +86,24 @@ def test_a_queue_and_its_items_go_by_the_client_id() -> None:
         PLAYER_ID,
         PLAYER_ID,
     ]
+
+
+@pytest.mark.usefixtures("resolver")
+def test_the_config_of_a_queue_goes_by_the_client_id() -> None:
+    """The settings of a queue name the queue by the id of the client."""
+    config = PlayerQueueConfig(values={}, queue_id=QUEUE_ID).to_dict()
+
+    assert config["queue_id"] == PLAYER_ID
+
+
+@pytest.mark.usefixtures("resolver")
+def test_a_queue_in_an_event_goes_by_the_client_id() -> None:
+    """The queue an event carries is translated, the object id is left to the server."""
+    event = MassEvent(event=EventType.QUEUE_UPDATED, object_id=QUEUE_ID, data=_queue()).to_dict()
+
+    assert event["data"]["queue_id"] == PLAYER_ID
+    assert event["data"]["current_item"]["queue_id"] == PLAYER_ID
+    assert event["object_id"] == QUEUE_ID
 
 
 @pytest.mark.usefixtures("resolver")
