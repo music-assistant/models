@@ -7,11 +7,14 @@ from enum import StrEnum
 
 from mashumaro import DataClassDictMixin
 
-from .dsp import AudioChannel
-
 
 class RoomCorrectionVariant(StrEnum):
-    """A version of a room correction."""
+    """
+    A version of a room correction.
+
+    The maps by version hold the version names as plain strings, so two versions a client does
+    not know yet keep their names and values apart.
+    """
 
     # no correction, played as loud as the selected version while comparing
     OFF = "off"
@@ -415,7 +418,8 @@ class RoomCorrectionIssue(DataClassDictMixin):
 
     code: RoomCorrectionIssueCode
     severity: RoomCorrectionIssueSeverity
-    channel: AudioChannel | None = None
+    # the speaker's name, see AudioChannel for the known names
+    channel: str | None = None
     # the earlier spot a same_spot issue matches, counts from 0
     spot: int | None = None
     cause: RoomCorrectionNoiseCause | None = None
@@ -438,7 +442,8 @@ class RoomCorrectionSpot(DataClassDictMixin):
 class RoomCorrectionSweep(DataClassDictMixin):
     """The test sweep the player plays now."""
 
-    channel: AudioChannel
+    # the speaker's name, see AudioChannel
+    channel: str
     # counts from 0
     repeat: int
     repeats: int
@@ -485,7 +490,8 @@ class RoomCorrectionRingingMode(DataClassDictMixin):
     """A bass mode that keeps sounding, before and after the ringing correction cuts it."""
 
     freq_hz: float
-    channels: list[AudioChannel]
+    # the speakers' names, see AudioChannel
+    channels: list[str]
     before_s: float
     after_s: float
 
@@ -495,8 +501,8 @@ class RoomCorrectionChannelTiming(DataClassDictMixin):
     """How late the bass of a speaker arrives at the seat compared to 2-8 kHz."""
 
     before_ms: float
-    # by timing version
-    after_ms: dict[RoomCorrectionVariant, float] = field(default_factory=dict)
+    # by timing version name, see RoomCorrectionVariant
+    after_ms: dict[str, float] = field(default_factory=dict)
 
 
 @dataclass(kw_only=True)
@@ -517,8 +523,8 @@ class RoomCorrectionReflection(DataClassDictMixin):
 
     # how much longer its path is than the direct sound's
     extra_cm: float
-    # the speakers it follows
-    channels: list[AudioChannel]
+    # the names of the speakers it follows, see AudioChannel
+    channels: list[str]
     # how many of the measured spots showed it
     spots: int
     spots_total: int
@@ -550,19 +556,22 @@ class RoomCorrectionAboutRoom(DataClassDictMixin):
     """The room before and after the selected version, for the view that explains the room."""
 
     freq_hz: list[float]
-    channels: dict[AudioChannel, RoomCorrectionRoomChannel] = field(default_factory=dict)
+    # by speaker name, see AudioChannel
+    channels: dict[str, RoomCorrectionRoomChannel] = field(default_factory=dict)
 
 
 @dataclass(kw_only=True)
 class RoomCorrectionResult(DataClassDictMixin):
     """The result of a measurement, for its current sound and design options."""
 
-    variants: dict[RoomCorrectionVariant, RoomCorrectionVariantInfo]
+    # by version name, see RoomCorrectionVariant
+    variants: dict[str, RoomCorrectionVariantInfo]
     # for the selected version
     summary: RoomCorrectionSummary
     about_room: RoomCorrectionAboutRoom
-    # how many dB quieter each designed version plays than the player without correction
-    quieter_db: dict[RoomCorrectionVariant, float] = field(default_factory=dict)
+    # how many dB quieter each designed version plays than the player without correction, by
+    # version name
+    quieter_db: dict[str, float] = field(default_factory=dict)
     recommended: RoomCorrectionVariant = RoomCorrectionVariant.PARAMETRIC
     # the version picked on the result page, never off, designed first after the design changes
     selected: RoomCorrectionVariant = RoomCorrectionVariant.PARAMETRIC
@@ -576,16 +585,17 @@ class RoomCorrectionResult(DataClassDictMixin):
     quick: bool = False
     # Neutral, Warm and Bright follow the speaker's own balance, else Neutral equals Reference
     follows_speaker: bool = True
-    # None for a room measurement, a quick result, or timing that could not be measured
-    timing: dict[AudioChannel, RoomCorrectionChannelTiming] | None = None
+    # by speaker name, see AudioChannel, None for a room measurement, a quick result, or timing
+    # that could not be measured
+    timing: dict[str, RoomCorrectionChannelTiming] | None = None
     ringing: list[RoomCorrectionRingingMode] = field(default_factory=list)
     # None unless the session measured just a left and a right speaker
     centering: RoomCorrectionCentering | None = None
     reflections: list[RoomCorrectionReflection] = field(default_factory=list)
     # the speaker was seen to process its own bass
     speaker_bass: bool = False
-    # per speaker, a speaker whose recording is too short is left out
-    early_sound: dict[AudioChannel, RoomCorrectionEarlySound] = field(default_factory=dict)
+    # by speaker name, see AudioChannel, a speaker whose recording is too short is left out
+    early_sound: dict[str, RoomCorrectionEarlySound] = field(default_factory=dict)
 
 
 @dataclass(kw_only=True)
@@ -595,8 +605,8 @@ class RoomCorrectionSession(DataClassDictMixin):
     session_id: str
     player_id: str
     mode: RoomCorrectionMode
-    # the speakers it measures
-    channels: list[AudioChannel]
+    # the names of the speakers it measures, see AudioChannel
+    channels: list[str]
     state: RoomCorrectionState
     # from 0, a spot to measure again comes first
     next_spot: int = 0

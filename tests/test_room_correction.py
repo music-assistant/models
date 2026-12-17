@@ -86,3 +86,47 @@ def test_unknown_options_keep_their_names_and_values() -> None:
     assert read_result["available_options"] == list(options)
     assert read_result["default_options"] == options
     assert read_profile["options"] == options
+
+
+def test_unknown_speakers_and_versions_keep_their_names_and_values() -> None:
+    """Speakers and versions this client does not know read back under their own names."""
+    speakers = ["FL", "future_a", "future_b"]
+    versions = {"parametric": 1.0, "future_x": 2.0, "future_y": 3.0}
+    issue = {"code": "speaker_not_heard", "severity": "info", "channel": "future_a"}
+    data = {
+        "session_id": "abc",
+        "player_id": "player",
+        "mode": "seat",
+        "channels": speakers,
+        "state": "result",
+        "issues": [issue],
+        "sweep": {"channel": "future_b", "repeat": 0, "repeats": 1},
+        "result": {
+            "variants": {name: {} for name in versions},
+            "quieter_db": versions,
+            "summary": {},
+            "about_room": {
+                "freq_hz": [100.0],
+                "channels": {name: {"before_db": [0.0], "after_db": [0.0]} for name in speakers},
+            },
+            "timing": {name: {"before_ms": 4.0, "after_ms": versions} for name in speakers},
+            "ringing": [{"freq_hz": 40.0, "channels": speakers, "before_s": 1.0, "after_s": 0.5}],
+            "reflections": [{"extra_cm": 80.0, "channels": speakers, "spots": 2, "spots_total": 3}],
+            "early_sound": {name: {"ms": [0.0], "db": [0.0]} for name in speakers},
+        },
+    }
+
+    read = RoomCorrectionSession.from_dict(data).to_dict()
+
+    assert read["channels"] == speakers
+    assert read["issues"][0]["channel"] == "future_a"
+    assert read["sweep"]["channel"] == "future_b"
+    result = read["result"]
+    assert list(result["variants"]) == list(versions)
+    assert result["quieter_db"] == versions
+    assert list(result["about_room"]["channels"]) == speakers
+    assert list(result["timing"]) == speakers
+    assert all(timing["after_ms"] == versions for timing in result["timing"].values())
+    assert result["ringing"][0]["channels"] == speakers
+    assert result["reflections"][0]["channels"] == speakers
+    assert list(result["early_sound"]) == speakers
