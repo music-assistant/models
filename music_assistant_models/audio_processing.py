@@ -85,10 +85,13 @@ class AudioDSPDetails(DataClassDictMixin):
     """Effective DSP applied to an output."""
 
     state: DSPState = DSPState.UNKNOWN
-    # Input gain in dB.
+    # deprecated: always 0, the input gain is a Gain filter at the start of the filters
+    # TODO: remove after the 2.13 release
     input_gain: float = 0.0
     filters: list[DSPFilter] = field(default_factory=list)
-    # Output gain in dB.
+    # deprecated: always 0, the output gain is a Gain filter at the end of the filters, ahead of
+    # a last Safety Limiter
+    # TODO: remove after the 2.13 release
     output_gain: float = 0.0
     # ID of the selected preset; cleared when the user changes DSP settings manually.
     preset_id: str | None = None
