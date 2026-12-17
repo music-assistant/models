@@ -23,6 +23,7 @@ from .enums import (
     SleepTimerMode,
 )
 from .media_items import MediaItemPalette
+from .queue_ids import client_queue_id
 from .translations import resolve_translation, translations_active
 from .unique_list import UniqueList
 
@@ -159,6 +160,12 @@ class PlayerMedia(DataClassDictMixin):
     # optional - elapsed playback time of the currently playing media
     elapsed_time: float | None = None
     elapsed_time_last_updated: float | None = None  # UTC timestamp
+
+    def __post_serialize__(self, d: dict[str, Any]) -> dict[str, Any]:
+        """Name a queue that is the source by the id API clients know it by."""
+        if (source_id := d.get("source_id")) is not None:
+            d["source_id"] = client_queue_id(source_id)
+        return d
 
     @property
     def corrected_elapsed_time(self) -> float | None:
@@ -561,6 +568,9 @@ class Player(DataClassDictMixin):
         # compatibility with older versions of the HA integration
         if d.get("group_volume") is None:
             d["group_volume"] = 0
+        # a queue that is the active source goes by the id API clients know it by
+        if (active_source := d.get("active_source")) is not None:
+            d["active_source"] = client_queue_id(active_source)
         return d
 
     @classmethod

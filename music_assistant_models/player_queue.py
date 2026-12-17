@@ -11,6 +11,7 @@ from mashumaro import DataClassDictMixin
 from .constants import EXTRA_ATTRIBUTES_TYPES
 from .enums import PlaybackState, RepeatMode
 from .media_items import ItemMapping
+from .queue_ids import client_queue_id
 from .queue_item import QueueItem
 
 
@@ -108,6 +109,7 @@ class PlayerQueue(DataClassDictMixin):
         """Mirror the deprecated `dont_stop_the_music_enabled` / `radio_source` keys."""
         d["dont_stop_the_music_enabled"] = d["autoplay_enabled"]
         d["radio_source"] = []
+        d["queue_id"] = client_queue_id(d["queue_id"])
         return d
 
     @property
