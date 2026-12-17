@@ -18,6 +18,7 @@ from .media_items import (
     is_track,
     media_from_dict,
 )
+from .queue_ids import client_queue_id
 from .streamdetails import StreamDetails
 
 
@@ -63,6 +64,11 @@ class QueueItem(DataClassDictMixin):
             self.name = self.streamdetails.stream_title
         if not self.name:
             self.name = self.uri
+
+    def __post_serialize__(self, d: dict[str, Any]) -> dict[str, Any]:
+        """Name the queue by the id API clients know it by."""
+        d["queue_id"] = client_queue_id(d["queue_id"])
+        return d
 
     @property
     def uri(self) -> str:
