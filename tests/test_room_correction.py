@@ -8,6 +8,9 @@ import pytest
 from music_assistant_models import room_correction
 from music_assistant_models.room_correction import (
     RoomCorrectionErrorCode,
+    RoomCorrectionOption,
+    RoomCorrectionProfile,
+    RoomCorrectionResult,
     RoomCorrectionSession,
     RoomCorrectionState,
     RoomCorrectionVariant,
@@ -46,9 +49,40 @@ def test_session_round_trips_with_a_result() -> None:
     [
         member
         for _, member in inspect.getmembers(room_correction, inspect.isclass)
-        if issubclass(member, StrEnum) and member.__module__ == room_correction.__name__
+        if issubclass(member, StrEnum)
+        and member.__module__ == room_correction.__name__
+        # no field parses into it, the options travel as plain names
+        and member is not RoomCorrectionOption
     ],
 )
 def test_unknown_value_reads_as_unknown(enum: type[StrEnum]) -> None:
     """A value this client does not know reads as unknown instead of failing."""
     assert enum("P") == enum("unknown")
+
+
+def test_unknown_options_keep_their_names_and_values() -> None:
+    """Options this client does not know read back under their own names with their values."""
+    options = {"future_a": True, "future_b": False, "full_range": True}
+    result = {
+        "variants": {},
+        "summary": {},
+        "about_room": {"freq_hz": [100.0]},
+        "design": {"options": options},
+        "available_options": list(options),
+        "default_options": options,
+    }
+    profile = {
+        "profile_id": "p",
+        "name": "Living room",
+        "created_at": 0.0,
+        "session_id": "abc",
+        "options": options,
+    }
+
+    read_result = RoomCorrectionResult.from_dict(result).to_dict()
+    read_profile = RoomCorrectionProfile.from_dict(profile).to_dict()
+
+    assert read_result["design"]["options"] == options
+    assert read_result["available_options"] == list(options)
+    assert read_result["default_options"] == options
+    assert read_profile["options"] == options

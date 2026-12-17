@@ -162,7 +162,12 @@ class RoomCorrectionNoiseCause(StrEnum):
 
 
 class RoomCorrectionOption(StrEnum):
-    """A design option of a result, which every version is designed with."""
+    """
+    The design options of a result this version knows, which every version is designed with.
+
+    The fields that carry options hold their names as plain strings, so an option a client does
+    not know yet keeps its name and value.
+    """
 
     # correct above the bass even from fewer than 3 spots
     FULL_RANGE = "full_range"
@@ -178,12 +183,6 @@ class RoomCorrectionOption(StrEnum):
     PAIR_CANCEL = "pair_cancel"
     # boost no bass where the speaker was seen to process its own bass
     RESPECT_SPEAKER_BASS = "respect_speaker_bass"
-    UNKNOWN = "unknown"
-
-    @classmethod
-    def _missing_(cls, _: object) -> RoomCorrectionOption:
-        """Set default enum member if an unknown value is provided."""
-        return cls.UNKNOWN
 
 
 class RoomCorrectionSpotStatus(StrEnum):
@@ -309,7 +308,8 @@ class RoomCorrectionDesign(DataClassDictMixin):
     """A sound with the design options a correction is designed with."""
 
     sound: RoomCorrectionSound = field(default_factory=RoomCorrectionSound)
-    options: dict[RoomCorrectionOption, bool] = field(default_factory=dict)
+    # by option name, see RoomCorrectionOption
+    options: dict[str, bool] = field(default_factory=dict)
 
 
 @dataclass(kw_only=True)
@@ -334,7 +334,8 @@ class RoomCorrectionProfile(DataClassDictMixin):
     session_id: str
     variant: RoomCorrectionVariant = RoomCorrectionVariant.PARAMETRIC
     sound: RoomCorrectionSound = field(default_factory=RoomCorrectionSound)
-    options: dict[RoomCorrectionOption, bool] = field(default_factory=dict)
+    # by option name, see RoomCorrectionOption
+    options: dict[str, bool] = field(default_factory=dict)
     # its bands can be downloaded as an Equalizer APO file
     equalizer_apo: bool = False
     # the recordings of its measurement can be downloaded
@@ -566,9 +567,11 @@ class RoomCorrectionResult(DataClassDictMixin):
     # the version picked on the result page, never off, designed first after the design changes
     selected: RoomCorrectionVariant = RoomCorrectionVariant.PARAMETRIC
     design: RoomCorrectionDesign = field(default_factory=RoomCorrectionDesign)
-    # the options that can change the design of this result now, in the order to show them
-    available_options: list[RoomCorrectionOption] = field(default_factory=list)
-    default_options: dict[RoomCorrectionOption, bool] = field(default_factory=dict)
+    # the names of the options that can change the design of this result now, in the order to
+    # show them
+    available_options: list[str] = field(default_factory=list)
+    # by option name
+    default_options: dict[str, bool] = field(default_factory=dict)
     # corrects only the bass, for the current options
     quick: bool = False
     # Neutral, Warm and Bright follow the speaker's own balance, else Neutral equals Reference
