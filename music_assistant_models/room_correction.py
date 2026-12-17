@@ -481,7 +481,7 @@ class RoomCorrectionProgress(DataClassDictMixin):
 class RoomCorrectionVariantInfo(DataClassDictMixin):
     """What a result offers of one version."""
 
-    # why it is not offered, None when it is: room_mode, quick, phase_unusable or grouped_player
+    # why it is not offered, None when it is: room_mode, quick or phase_unusable
     not_allowed: RoomCorrectionErrorCode | None = None
 
 
