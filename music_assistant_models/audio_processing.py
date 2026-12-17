@@ -97,6 +97,9 @@ class AudioDSPDetails(DataClassDictMixin):
     preset_id: str | None = None
     # The saved room correction that plays on this output, None while a measurement previews one.
     room_correction_name: str | None = None
+    # Bass boost in dB that loudness plays on this output, None when no loudness plays.
+    # Loudness is not part of the filters.
+    loudness_bass_db: float | None = None
 
 
 @dataclass(kw_only=True)
