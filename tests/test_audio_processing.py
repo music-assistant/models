@@ -52,6 +52,7 @@ def test_audio_processing_defaults() -> None:
         "filters": [],
         "output_gain": 0.0,
         "preset_id": None,
+        "room_correction_name": None,
     }
     assert AudioOutputDetails().to_dict() == {
         "player_ids": [],
@@ -61,6 +62,7 @@ def test_audio_processing_defaults() -> None:
             "filters": [],
             "output_gain": 0.0,
             "preset_id": None,
+            "room_correction_name": None,
         },
         "source_channel": None,
         "output_format": None,
@@ -117,6 +119,7 @@ def test_audio_processing_roundtrip() -> None:
         "filters",
         "output_gain",
         "preset_id",
+        "room_correction_name",
     }
     assert output["dsp"]["preset_id"] == "preset-1"
     assert get_serializable_value(chain) == serialized
@@ -292,6 +295,7 @@ def _full_chain() -> AudioProcessingChain:
                     ],
                     output_gain=-0.5,
                     preset_id="preset-1",
+                    room_correction_name="Living room",
                 ),
                 source_channel=AudioChannel.FL,
                 output_format=output_format,
