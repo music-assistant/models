@@ -28,6 +28,8 @@ class PlayerControl(DataClassDictMixin):
     supports_power: bool = False
     # supports_volume: whether the control supports volume control
     supports_volume: bool = False
+    # supports_volume_step: whether the control supports relative volume changes
+    supports_volume_step: bool = False
     # supports_mute: whether the control supports muting
     supports_mute: bool = False
 
@@ -58,6 +60,19 @@ class PlayerControl(DataClassDictMixin):
     )
     # volume_set: callback to set the volume level
     volume_set: Callable[[int], Coroutine[Any, Any, None]] | None = field(
+        default=None,
+        compare=False,
+        metadata=field_options(serialize="omit", deserialize=pass_through),
+        repr=False,
+    )
+    # volume_up/down: callbacks to adjust volume by one step
+    volume_up: AsyncCallback | None = field(
+        default=None,
+        compare=False,
+        metadata=field_options(serialize="omit", deserialize=pass_through),
+        repr=False,
+    )
+    volume_down: AsyncCallback | None = field(
         default=None,
         compare=False,
         metadata=field_options(serialize="omit", deserialize=pass_through),
