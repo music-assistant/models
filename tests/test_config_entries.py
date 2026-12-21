@@ -1,6 +1,7 @@
 """Tests for config entry types, the storage-only setup_data field and dependency gating."""
 
 from collections.abc import Callable
+from enum import IntEnum, StrEnum
 from typing import Any, cast
 
 import pytest
@@ -9,12 +10,22 @@ from music_assistant_models.config_entries import (
     UI_ONLY,
     ConfigEntry,
     ConfigEntryTypeMap,
+    ConfigValueOption,
     ConfigValueType,
     PlayerConfig,
     ProviderConfig,
 )
 from music_assistant_models.enums import ConfigEntryType, ProviderType
 from music_assistant_models.errors import InvalidConfigValueError
+
+
+class _Size(StrEnum):
+    SMALL = "small"
+    LARGE = "large"
+
+
+class _Level(IntEnum):
+    LOW = 1
 
 
 def _provider_raw(**overrides: Any) -> dict[str, Any]:
@@ -494,3 +505,50 @@ def test_step_roundtrips() -> None:
 
     assert restored.step == 0.01
     assert ConfigEntry(key="other", type=ConfigEntryType.FLOAT).step is None
+
+
+def test_enum_config_values_serialize_as_their_value() -> None:
+    """Serialize an Enum member in any config value field as its plain value."""
+    entry = ConfigEntry(
+        key="size",
+        type=ConfigEntryType.STRING,
+        default_value=_Size.LARGE,
+        options=[ConfigValueOption(size) for size in _Size],
+        depends_on="level",
+        depends_on_value=_Level.LOW,
+        depends_on_value_not=_Size.SMALL,
+        value=_Size.SMALL,
+    )
+    serialized = entry.to_dict()
+
+    assert serialized["default_value"] == "large"
+    assert type(serialized["default_value"]) is str
+    assert [option["value"] for option in serialized["options"]] == ["small", "large"]
+    assert serialized["depends_on_value"] == 1
+    assert type(serialized["depends_on_value"]) is int
+    assert serialized["depends_on_value_not"] == "small"
+    assert serialized["value"] == "small"
+
+
+def test_enum_multi_value_default_serializes_as_plain_values() -> None:
+    """Serialize a list default that holds Enum members as a list of plain values."""
+    entry = ConfigEntry(
+        key="sizes",
+        type=ConfigEntryType.STRING,
+        multi_value=True,
+        default_value=[_Size.SMALL, "medium"],
+    )
+
+    default_value = entry.to_dict()["default_value"]
+    assert default_value == ["small", "medium"]
+    assert [type(item) for item in default_value] == [str, str]
+
+
+def test_parse_leaves_the_enum_default_of_the_given_entry_alone() -> None:
+    """Keep the Enum default of the entry that was passed in, and serialize the parsed config."""
+    entry = ConfigEntry(key="size", type=ConfigEntryType.STRING, default_value=_Size.LARGE)
+    conf = PlayerConfig.parse([entry], _player_raw())
+
+    assert entry.default_value is _Size.LARGE
+    assert conf.get_value("size") == "large"
+    assert conf.to_dict()["values"]["size"]["value"] == "large"

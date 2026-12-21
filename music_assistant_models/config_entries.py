@@ -10,6 +10,7 @@ from enum import Enum
 from typing import Any, Final, cast
 
 from mashumaro import DataClassDictMixin, field_options, pass_through
+from mashumaro.config import BaseConfig
 
 from .access import ProviderAccess as ProviderAccess  # noqa: PLC0414
 from .constants import SECURE_STRING_SUBSTITUTE
@@ -48,6 +49,25 @@ _ConfigValueTypeMulti = (
     list[float] | list[int] | list[str] | list[bool]
 )
 ConfigValueType = _ConfigValueTypeSingle | _ConfigValueTypeMulti | None
+
+
+def _serialize_config_value(value: Any) -> ConfigValueType:
+    """Return a config value as plain data, with an Enum member (also in a list) as its value."""
+    if isinstance(value, Enum):
+        return cast("ConfigValueType", value.value)
+    if isinstance(value, list):
+        return [item.value if isinstance(item, Enum) else item for item in value]
+    return cast("ConfigValueType", value)
+
+
+class _ConfigValueSerializationConfig(BaseConfig):
+    """Serialization config for the models that hold a config value."""
+
+    # the serializer only lets the exact plain types of the union through, so an Enum member
+    # (such as a StrEnum default) is rejected without this strategy
+    serialization_strategy = {  # noqa: RUF012
+        ConfigValueType: {"serialize": _serialize_config_value},
+    }
 
 
 ConfigEntryTypeMap: dict[ConfigEntryType, type[ConfigValueType]] = {
@@ -106,6 +126,9 @@ class ConfigValueOption(DataClassDictMixin):
     translation_key: str | None = field(
         default=None, metadata=field_options(serialize="omit"), repr=False
     )
+
+    class Config(_ConfigValueSerializationConfig):
+        """Serialization config."""
 
 
 MULTI_VALUE_SPLITTER: Final[str] = "||"
@@ -230,6 +253,9 @@ class ConfigEntry(DataClassDictMixin):
     # value: the current value, set by the config manager/flow
     # (or in rare cases by the provider itself during action flows).
     value: ConfigValueType = None
+
+    class Config(_ConfigValueSerializationConfig):
+        """Serialization config."""
 
     def __post_init__(self) -> None:
         """Run some basic sanity checks after init."""
@@ -531,9 +557,6 @@ class Config(DataClassDictMixin):
         conf = cls.from_dict({**raw, "values": {}})
         owner = conf._translation_owner()  # noqa: SLF001 - own protected method on a same-class instance
         for entry in config_entries:
-            # unpack Enum value in default_value
-            if isinstance(entry.default_value, Enum):
-                entry.default_value = entry.default_value.value  # type: ignore[unreachable]
             # copy original entry to prevent mutation, and stamp the owner for string resolution
             copied = deepcopy(entry)
             copied.translation_owner = owner
