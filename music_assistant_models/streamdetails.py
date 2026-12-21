@@ -199,6 +199,17 @@ class StreamDetails(DataClassDictMixin):
         repr=False,
     )
 
+    # needs_pacing: bool to indicate that a live audio source (MediaType.AUDIO_SOURCE) can
+    # deliver its audio faster than playback, such as a decoder or a sink that is read on
+    # demand. The server then holds it to playback speed, so no audio piles up ahead of the
+    # player. A source that a sender pushes at playback pace (a receiver) leaves it off.
+    needs_pacing: bool = field(
+        default=False,
+        compare=False,
+        metadata=field_options(serialize="omit", deserialize=pass_through),
+        repr=False,
+    )
+
     # tail_overlap: lets the tail of this item play over the start of the next queue item,
     # with that item ducked under it (a DJ talking over a song's intro). Set by the provider
     # that created the streamdetails; the server applies it at a flow stream boundary.
