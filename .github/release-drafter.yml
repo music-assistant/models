@@ -1,5 +1,10 @@
 change-template: "- $CHANGE_TITLE (by @$CHANGE_AUTHOR in $CHANGE_REFERENCE)"
 
+# $CHANGE_AUTHOR renders a bot as a link: move the template's @ inside it
+replacers:
+  - search: '/@\[([^\]\s]+\[bot\])\]\(/g'
+    replace: "[@$1]("
+
 # Exclude bots from contributors list
 exclude-contributors:
   - dependabot
