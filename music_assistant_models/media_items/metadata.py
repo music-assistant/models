@@ -10,7 +10,7 @@ from typing import Any
 
 from mashumaro import DataClassDictMixin
 
-from music_assistant_models.enums import ArtistEntityType, ImageType, LinkType
+from music_assistant_models.enums import ArtistEntityType, ImageType, LinkType, LyricsKind
 from music_assistant_models.helpers import create_safe_string, create_sort_name, merge_lists
 from music_assistant_models.unique_list import UniqueList
 
@@ -138,6 +138,45 @@ class MediaItemTranscriptCue(DataClassDictMixin):
 
 
 @dataclass(frozen=True, kw_only=True)
+class MediaItemLyricsWord(DataClassDictMixin):
+    """Model for one timed word or syllable of a lyric line."""
+
+    text: str
+    start: float | None = None  # start position in seconds
+    end: float | None = None  # end position in seconds if known
+
+
+@dataclass(frozen=True, kw_only=True)
+class MediaItemLyricsLine(DataClassDictMixin):
+    """Model for one rendered lyric line, optionally split into words."""
+
+    text: str
+    start: float | None = None  # start position in seconds
+    end: float | None = None  # end position in seconds if known
+    words: list[MediaItemLyricsWord] | None = None
+    agent_id: str | None = None  # references MediaItemLyricsAgent.id
+
+
+@dataclass(frozen=True, kw_only=True)
+class MediaItemLyricsAgent(DataClassDictMixin):
+    """Model for a singer or vocal layer of a lyric track."""
+
+    id: str
+    role: str  # source-defined, e.g. "main", "bg" or "duet"
+    name: str | None = None
+
+
+@dataclass(frozen=True, kw_only=True)
+class MediaItemLyrics(DataClassDictMixin):
+    """Model for one complete lyric track of a media item."""
+
+    lines: list[MediaItemLyricsLine]
+    kind: LyricsKind = LyricsKind.MAIN
+    language: str | None = None
+    agents: list[MediaItemLyricsAgent] | None = None
+
+
+@dataclass(frozen=True, kw_only=True)
 class MediaItemCollection(DataClassDictMixin):
     """
     Model for a MediaItem's collection.
@@ -207,6 +246,8 @@ class MediaItemMetadata(DataClassDictMixin):
     copyright: str | None = None
     lyrics: str | None = None  # tracks only
     lrc_lyrics: str | None = None  # tracks only
+    # timed lyrics split into lines and words, one entry per lyric track
+    word_lyrics: list[MediaItemLyrics] | None = None  # tracks only
     # transcript of the spoken content, most commonly used for podcast episodes
     transcript: str | None = None
     # transcript split into timed cues, sorted by start position
@@ -252,6 +293,11 @@ class MediaItemMetadata(DataClassDictMixin):
                 continue
             # a subclass, such as MediaCollectionMetadata, may have fields new_values lacks
             new_val = getattr(new_values, fld.name, None)
+            if fld.name == "word_lyrics":
+                # replace the whole document when the slot is empty, never merge lines
+                if new_val and not self.word_lyrics:
+                    self.word_lyrics = new_val
+                continue
             if new_val is None:
                 continue
             cur_val = getattr(self, fld.name)
@@ -273,6 +319,12 @@ class MediaItemMetadata(DataClassDictMixin):
             ) or cur_val is None:
                 setattr(self, fld.name, new_val)
         return self
+
+    def __post_serialize__(self, d: dict[str, Any]) -> dict[str, Any]:
+        """Leave the word lyrics key out when the track has none."""
+        if d.get("word_lyrics") is None:
+            d.pop("word_lyrics", None)
+        return d
 
     def add_image(self, image: MediaItemImage) -> None:
         """Add an image to the list."""
