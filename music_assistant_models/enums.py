@@ -647,6 +647,7 @@ class PlayerFeature(StrEnum):
 
     POWER = "power"
     VOLUME_SET = "volume_set"
+    VOLUME_STEP = "volume_step"
     VOLUME_MUTE = "volume_mute"
     PAUSE = "pause"
     SET_MEMBERS = "set_members"
