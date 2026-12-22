@@ -3,10 +3,13 @@
 import pytest
 
 from music_assistant_models.dsp import (
+    AudioChannel,
     BalanceFilter,
+    BassManagementFilter,
     CompressorFilter,
     ConvolutionFilter,
     CrossfeedFilter,
+    DelayFilter,
     DSPConfig,
     DSPFilterType,
     GainFilter,
@@ -14,6 +17,8 @@ from music_assistant_models.dsp import (
     HighLowPassMode,
     HighLowPassSlope,
     LoudnessFilter,
+    ParametricEQBand,
+    ParametricEQFilter,
     SafetyLimiterFilter,
     StereoWidthFilter,
     TransposeFilter,
@@ -491,3 +496,71 @@ def test_compressor_filter_validate() -> None:
         CompressorFilter(enabled=True, makeup=-0.1).validate()
     with pytest.raises(ValueError, match="Make-up gain"):
         CompressorFilter(enabled=True, makeup=36.1).validate()
+
+
+def test_unknown_audio_channel_is_not_all() -> None:
+    """An unknown channel name stays unused instead of becoming every channel."""
+    assert AudioChannel("FC") is AudioChannel.FC
+    assert AudioChannel("not-a-speaker") is AudioChannel.UNKNOWN
+    band = ParametricEQBand.from_dict({"channel": "BL"})
+    assert band.channel is AudioChannel.BL
+    unknown = ParametricEQBand.from_dict({"channel": "height"})
+    assert unknown.channel is AudioChannel.UNKNOWN
+
+
+def test_legacy_left_right_bands_roundtrip() -> None:
+    """Stored ALL, FL and FR bands keep their names."""
+    config = DSPConfig(
+        enabled=True,
+        filters=[
+            ParametricEQFilter(
+                enabled=True,
+                bands=[
+                    ParametricEQBand(channel=AudioChannel.ALL),
+                    ParametricEQBand(channel=AudioChannel.FL),
+                    ParametricEQBand(channel=AudioChannel.FR),
+                ],
+            )
+        ],
+    )
+    restored = DSPConfig.from_dict(config.to_dict())
+    assert [band.channel for band in restored.filters[0].bands] == [
+        AudioChannel.ALL,
+        AudioChannel.FL,
+        AudioChannel.FR,
+    ]
+
+
+def test_delay_and_bass_management_roundtrip() -> None:
+    """Delay and bass management filters round-trip to their classes."""
+    config = DSPConfig(
+        enabled=True,
+        filters=[
+            DelayFilter(enabled=True, distances={AudioChannel.FC: 1.5}),
+            BassManagementFilter(enabled=True, frequency=80.0, lfe_gain=-2.0),
+            HighLowPassFilter(enabled=True, channel=AudioChannel.LFE),
+            ConvolutionFilter(enabled=True, per_channel_irs={AudioChannel.FC: "ir-fc"}),
+        ],
+    )
+    restored = DSPConfig.from_dict(config.to_dict())
+    assert restored == config
+    assert isinstance(restored.filters[0], DelayFilter)
+    assert isinstance(restored.filters[1], BassManagementFilter)
+
+
+def test_delay_filter_validate() -> None:
+    """Distance validates within 0 to 50 metres."""
+    DelayFilter(enabled=True, distances={AudioChannel.FL: 0.0, AudioChannel.FR: 50.0}).validate()
+    with pytest.raises(ValueError, match="Distance"):
+        DelayFilter(enabled=True, distances={AudioChannel.FL: 50.1}).validate()
+    with pytest.raises(ValueError, match="ALL"):
+        DelayFilter(enabled=True, distances={AudioChannel.ALL: 1.0}).validate()
+
+
+def test_bass_management_filter_validate() -> None:
+    """Crossover and LFE gain stay inside their ranges."""
+    BassManagementFilter(enabled=True).validate()
+    with pytest.raises(ValueError, match="Crossover"):
+        BassManagementFilter(enabled=True, frequency=19.9).validate()
+    with pytest.raises(ValueError, match="LFE gain"):
+        BassManagementFilter(enabled=True, lfe_gain=12.1).validate()

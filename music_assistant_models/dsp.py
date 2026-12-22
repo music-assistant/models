@@ -17,11 +17,18 @@ class AudioChannel(StrEnum):
     ALL = "ALL"
     FL = "FL"
     FR = "FR"
+    FC = "FC"
+    LFE = "LFE"
+    BL = "BL"
+    BR = "BR"
+    SL = "SL"
+    SR = "SR"
+    UNKNOWN = "unknown"
 
     @classmethod
     def _missing_(cls, _: object) -> AudioChannel:
         """Set default enum member if an unknown value is provided."""
-        return cls.ALL
+        return cls.UNKNOWN
 
 
 class DSPFilterType(StrEnum):
@@ -39,6 +46,8 @@ class DSPFilterType(StrEnum):
     SAFETY_LIMITER = "safety_limiter"
     COMPRESSOR = "compressor"
     LOUDNESS = "loudness"
+    DELAY = "delay"
+    BASS_MANAGEMENT = "bass_management"
 
 
 @dataclass
@@ -105,6 +114,8 @@ class ParametricEQFilter(DSPFilterBase):
             raise ValueError("Preamp must be in the range -60.0 to 60.0 dB")
         if AudioChannel.ALL in self.per_channel_preamp:
             raise ValueError("AudioChannel.ALL is not allowed in per_channel_preamp")
+        if AudioChannel.UNKNOWN in self.per_channel_preamp:
+            raise ValueError("AudioChannel.UNKNOWN is not allowed in per_channel_preamp")
         for gain in self.per_channel_preamp.values():
             if not -60.0 <= gain <= 60.0:
                 raise ValueError("Preamp must be in the range -60.0 to 60.0 dB")
@@ -183,11 +194,18 @@ class ConvolutionFilter(DSPFilterBase):
     ir_id: str = ""
     # Output gain in dB applied after the convolution, can be negative or positive
     gain: float = 0.0
+    # Mono impulse response per speaker, used on a stream wider than stereo.
+    # An empty map leaves a stereo stream on ir_id and skips a wider stream.
+    per_channel_irs: dict[AudioChannel, str] = field(default_factory=dict)
 
     def validate(self) -> None:
         """Validate the Convolution filter."""
         if not -60.0 <= self.gain <= 60.0:
             raise ValueError("Gain must be in the range -60.0 to 60.0 dB")
+        if AudioChannel.ALL in self.per_channel_irs:
+            raise ValueError("AudioChannel.ALL is not allowed in per_channel_irs")
+        if AudioChannel.UNKNOWN in self.per_channel_irs:
+            raise ValueError("AudioChannel.UNKNOWN is not allowed in per_channel_irs")
 
 
 class HighLowPassMode(StrEnum):
@@ -226,6 +244,8 @@ class HighLowPassFilter(DSPFilterBase):
     frequency: float = 80.0
     # Filter steepness in dB per octave
     slope: HighLowPassSlope = HighLowPassSlope.DB12
+    # Channel the filter applies to. ALL keeps the previous behaviour of every channel.
+    channel: AudioChannel = AudioChannel.ALL
 
     def validate(self) -> None:
         """Validate the High/Low-pass filter."""
@@ -351,6 +371,44 @@ class LoudnessFilter(DSPFilterBase):
             raise ValueError("Reference volume must be in the range 1 to 100")
 
 
+@dataclass
+class DelayFilter(DSPFilterBase):
+    """Model for a per-speaker distance delay."""
+
+    type: Literal[DSPFilterType.DELAY] = DSPFilterType.DELAY
+    # Distance from the listener to each speaker, in metres. The nearest speaker
+    # is delayed by 0 and every other speaker is delayed by the extra path.
+    distances: dict[AudioChannel, float] = field(default_factory=dict)
+
+    def validate(self) -> None:
+        """Validate the Delay filter."""
+        if AudioChannel.ALL in self.distances:
+            raise ValueError("AudioChannel.ALL is not allowed in distances")
+        if AudioChannel.UNKNOWN in self.distances:
+            raise ValueError("AudioChannel.UNKNOWN is not allowed in distances")
+        for distance in self.distances.values():
+            if not 0.0 <= distance <= 50.0:
+                raise ValueError("Distance must be in the range 0.0 to 50.0 metres")
+
+
+@dataclass
+class BassManagementFilter(DSPFilterBase):
+    """Model for bass management on a surround stream."""
+
+    type: Literal[DSPFilterType.BASS_MANAGEMENT] = DSPFilterType.BASS_MANAGEMENT
+    # Crossover frequency in Hz
+    frequency: float = 80.0
+    # Gain applied to the LFE channel after the bass is summed, in dB
+    lfe_gain: float = 0.0
+
+    def validate(self) -> None:
+        """Validate the Bass Management filter."""
+        if not 20.0 <= self.frequency <= 200.0:
+            raise ValueError("Crossover frequency must be in the range 20.0 to 200.0 Hz")
+        if not -60.0 <= self.lfe_gain <= 12.0:
+            raise ValueError("LFE gain must be in the range -60.0 to 12.0 dB")
+
+
 # Type alias for all possible DSP filters
 DSPFilter = (
     ParametricEQFilter
@@ -365,6 +423,8 @@ DSPFilter = (
     | SafetyLimiterFilter
     | CompressorFilter
     | LoudnessFilter
+    | DelayFilter
+    | BassManagementFilter
 )
 
 
