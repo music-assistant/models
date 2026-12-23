@@ -30,6 +30,7 @@ class MediaType(StrEnum, metaclass=MediaTypeMeta):
     ARTIST = "artist"
     ALBUM = "album"
     TRACK = "track"
+    WORK = "work"  # a musical composition (classical etc.), distinct from any specific recording
     PLAYLIST = "playlist"
     RADIO = "radio"
     AUDIOBOOK = "audiobook"
@@ -93,6 +94,7 @@ class ExternalID(StrEnum):
     MB_RELEASEGROUP = "musicbrainz_releasegroupid"  # MusicBrainz ReleaseGroupID
     MB_TRACK = "musicbrainz_trackid"  # MusicBrainz Track ID
     MB_RECORDING = "musicbrainz_recordingid"  # MusicBrainz Recording ID
+    MB_WORK = "musicbrainz_workid"
 
     ISRC = "isrc"  # used to identify unique recordings
     BARCODE = "barcode"  # EAN-13 barcode for identifying albums
@@ -125,6 +127,7 @@ class ExternalID(StrEnum):
             ExternalID.MB_TRACK,
             ExternalID.MB_ARTIST,
             ExternalID.MB_RECORDING,
+            ExternalID.MB_WORK,
         )
 
 
@@ -142,6 +145,7 @@ class LinkType(StrEnum):
     DISCOGS = "discogs"
     WIKIPEDIA = "wikipedia"
     ALLMUSIC = "allmusic"
+    IMSLP = "imslp"
     UNKNOWN = "unknown"
 
     @classmethod
@@ -252,6 +256,122 @@ class LyricsKind(StrEnum):
 
     @classmethod
     def _missing_(cls, value: object) -> LyricsKind:  # noqa: ARG003
+        """Set default enum member if an unknown value is provided."""
+        return cls.UNKNOWN
+
+
+class ArtistRole(StrEnum):
+    """Role an artist plays in a credit on a track."""
+
+    # input only, read from sources; main artists are stored as the track's artists
+    MAIN_ARTIST = "main_artist"
+    COMPOSER = "composer"
+    LYRICIST = "lyricist"
+    ARRANGER = "arranger"
+    CONDUCTOR = "conductor"
+    ORCHESTRA = "orchestra"  # whole-orchestra credit
+    ENSEMBLE = "ensemble"  # chamber group, band, etc.
+    CHOIR = "choir"
+    SOLOIST = "soloist"  # featured performer (usually with an instrument)
+    PERFORMER = "performer"  # any other performing musician
+
+    @classmethod
+    def _missing_(cls, value: object) -> ArtistRole:  # noqa: ARG003
+        """Fall back to PERFORMER for unknown values added in future versions."""
+        return cls.PERFORMER
+
+
+class WorkType(StrEnum):
+    """High-level work classification, mirrors the MusicBrainz Work `type` field."""
+
+    SYMPHONY = "symphony"
+    CONCERTO = "concerto"
+    SONATA = "sonata"
+    SUITE = "suite"
+    OPERA = "opera"
+    ORATORIO = "oratorio"
+    CANTATA = "cantata"
+    MASS = "mass"
+    SONG_CYCLE = "song_cycle"
+    QUARTET = "quartet"  # string quartet, etc.
+    OVERTURE = "overture"
+    BALLET = "ballet"
+    ARIA = "aria"
+    MOTET = "motet"
+    MADRIGAL = "madrigal"
+    PARTITA = "partita"
+    SYMPHONIC_POEM = "symphonic_poem"
+    ETUDE = "etude"
+    OPERETTA = "operetta"
+    ZARZUELA = "zarzuela"
+    INCIDENTAL_MUSIC = "incidental_music"
+    OTHER = "other"
+
+    @classmethod
+    def _missing_(cls, value: object) -> WorkType:  # noqa: ARG003
+        """Set default enum member if an unknown value is provided."""
+        return cls.OTHER
+
+
+class Period(StrEnum):
+    """Classical music period / era."""
+
+    MEDIEVAL = "medieval"
+    RENAISSANCE = "renaissance"
+    BAROQUE = "baroque"
+    CLASSICAL = "classical"
+    ROMANTIC = "romantic"
+    MODERN = "modern"
+    CONTEMPORARY = "contemporary"
+    UNKNOWN = "unknown"
+
+    @classmethod
+    def _missing_(cls, value: object) -> Period:  # noqa: ARG003
+        """Set default enum member if an unknown value is provided."""
+        return cls.UNKNOWN
+
+
+class RecordingSource(StrEnum):
+    """Where the MusicBrainz recording id of a track came from."""
+
+    TAG = "tag"  # the track's own source, such as the tags of a file
+    RELEASE = "release"  # the tracklist of the track's album on MusicBrainz
+    URL = "url"  # a MusicBrainz link to the track on a streaming service
+    ISRC = "isrc"  # the track's ISRC
+    ACOUSTID = "acoustid"  # an audio fingerprint
+    SEARCH = "search"  # a search by the names of the track, its artist and album
+
+    @classmethod
+    def _missing_(cls, value: object) -> RecordingSource:  # noqa: ARG003
+        """Treat a source this version does not know as the least trusted one."""
+        return cls.SEARCH
+
+
+class RecordingHeadingKind(StrEnum):
+    """What a heading of a work's page that recordings show under stands for."""
+
+    WORK = "work"  # the work itself or one of its parts, such as an act
+    # the recordings that reach into all of the work, or whose movements are not known
+    COMPLETE = "complete"
+    MOVEMENT = "movement"  # a top-level movement of the work, such as an act
+    OTHER = "other"  # the recordings that fit under no other heading
+
+    @classmethod
+    def _missing_(cls, value: object) -> RecordingHeadingKind:  # noqa: ARG003
+        """Set default enum member if an unknown value is provided."""
+        return cls.OTHER
+
+
+class RecordingCoverageKind(StrEnum):
+    """What part of a work a recording holds, when not all of it."""
+
+    MOVEMENT = "movement"  # one movement whole, such as an act
+    MOVEMENT_PIECES = "movement_pieces"  # some of the pieces of one movement, such as two arias
+    MOVEMENTS = "movements"  # some of the movements of the work
+    UNKNOWN = "unknown"
+
+    @classmethod
+    def _missing_(cls, value: object) -> RecordingCoverageKind:  # noqa: ARG003
         """Set default enum member if an unknown value is provided."""
         return cls.UNKNOWN
 
@@ -781,6 +901,9 @@ class EventType(StrEnum):
     DASHBOARDS_UPDATED = "dashboards_updated"
     DASHBOARD_SESSIONS_UPDATED = "dashboard_sessions_updated"
     MUSIC_SYNC_COMPLETED = "music_sync_completed"
+    # the MusicBrainz link run ended; data is a dict with the counts of classical
+    # albums, recordings, works and composers still to look up
+    CLASSICAL_LINK_PROGRESS = "classical_link_progress"
     AUTH_SESSION = "auth_session"
     # auth_signin_methods_updated: the sign-in methods the login page can offer changed
     AUTH_SIGNIN_METHODS_UPDATED = "auth_signin_methods_updated"
@@ -906,6 +1029,7 @@ class ProviderFeature(StrEnum):
     ALBUM_METADATA = "album_metadata"
     TRACK_METADATA = "track_metadata"
     PLAYLIST_METADATA = "playlist_metadata"
+    WORK_METADATA = "work_metadata"
     LYRICS = "lyrics"  # lyrics support - can also be provided by a music provider
 
     #
@@ -1294,6 +1418,9 @@ class SortField(StrEnum):
     FAVORITE_TIMESTAMP = "favorite_timestamp"  # when the calling user liked the item
     ORIGINAL = "original"  # the order the source lists the items in
     RELEASE_DATE = "release_date"  # full release date, falling back to the release year
+    COMPOSER = "composer"  # a work's first composer, then catalog number, then title
+    RECORDING_COUNT = "recording_count"  # the number of recordings of a work or performer
+    WORK_COUNT = "work_count"  # the number of works of a composer
 
 
 class SortDirection(StrEnum):
@@ -1331,3 +1458,8 @@ class ListingType(StrEnum):
     GENRE_TRACKS = "genre_tracks"  # the tracks of a genre
     GENRE_ALBUMS = "genre_albums"  # the albums of a genre
     BROWSE = "browse"  # the items in a browse folder
+    LIBRARY_WORKS = "library_works"  # the works in the library
+    CLASSICAL_COMPOSERS = "classical_composers"  # the composers of the classical view
+    CLASSICAL_PERFORMERS = "classical_performers"  # the performers of the classical view
+    CLASSICAL_WORKS = "classical_works"  # the works of the classical view
+    CLASSICAL_OTHER_TRACKS = "classical_other_tracks"  # classical tracks without a work

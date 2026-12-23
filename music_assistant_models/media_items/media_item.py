@@ -13,11 +13,16 @@ from mashumaro.types import SerializationStrategy
 from music_assistant_models.access import PlaylistAccess
 from music_assistant_models.enums import (
     AlbumType,
+    ArtistRole,
     ArtistType,
     ExternalID,
     ImageType,
     MediaType,
+    Period,
     RecommendationFolderType,
+    RecordingCoverageKind,
+    RecordingHeadingKind,
+    WorkType,
 )
 from music_assistant_models.errors import InvalidDataError
 from music_assistant_models.helpers import (
@@ -30,7 +35,13 @@ from music_assistant_models.helpers import (
 from music_assistant_models.translations import resolve_translation, translations_active
 from music_assistant_models.unique_list import UniqueList
 
-from .metadata import AudioMetadata, MediaCollectionMetadata, MediaItemImage, MediaItemMetadata
+from .metadata import (
+    AudioMetadata,
+    MediaCollectionMetadata,
+    MediaItemImage,
+    MediaItemMetadata,
+    WorkMovement,
+)
 from .provider_mapping import ProviderMapping
 
 # The media types a playlist is allowed to hold.
@@ -97,6 +108,8 @@ class _MediaItemBase(DataClassDictMixin):
             return self.get_external_id(ExternalID.MB_ALBUM)
         if self.media_type == MediaType.TRACK:
             return self.get_external_id(ExternalID.MB_RECORDING)
+        if self.media_type == MediaType.WORK:
+            return self.get_external_id(ExternalID.MB_WORK)
         return None
 
     @mbid.setter
@@ -113,6 +126,8 @@ class _MediaItemBase(DataClassDictMixin):
             #  of the recording on a specific album)
             self.add_external_id(ExternalID.MB_RECORDING, value)
             return
+        elif self.media_type == MediaType.WORK:
+            self.add_external_id(ExternalID.MB_WORK, value)
 
     def __hash__(self) -> int:
         """Return custom hash."""
@@ -332,6 +347,21 @@ class Artist(MediaItem):
 
     media_type: MediaType = MediaType.ARTIST
     artist_type: ArtistType = ArtistType.SINGER
+    period: Period | None = None
+    is_classical: bool = False
+
+
+@dataclass(kw_only=True)
+class Credit(DataClassDictMixin):
+    """A single role-tagged artist credit on a track."""
+
+    artist: Artist | ItemMapping
+    role: ArtistRole
+    instrument: str | None = None  # only meaningful for SOLOIST / PERFORMER
+    position: int = 0  # ordering within a role group; lower first
+    # the instrument as shown after the artist's name, such as "tenor" for "tenor vocals", empty
+    # when nothing shows or the name already says it; set per request, never stored
+    instrument_label: str = ""
 
 
 @dataclass(kw_only=True)
@@ -345,6 +375,7 @@ class Album(MediaItem):
     year: int | None = None
     artists: UniqueList[Artist | ItemMapping] = field(default_factory=UniqueList)
     album_type: AlbumType = AlbumType.UNKNOWN
+    is_classical: bool = False
 
     @property
     def artist_str(self) -> str:
@@ -369,6 +400,13 @@ class Track(MediaItem):
     # only populated when a FULL track is requested (get_track), not on track listings
     audio_metadata: AudioMetadata | None = None
     disc_subtitle: str | None = None  # the named disc within this album, not the recording
+    credits: list[Credit] = field(default_factory=list)
+    # a provider describes a work the library does not hold yet as a full Work
+    work: Work | ItemMapping | None = None
+    movement_number: int | None = None
+    movement_total: int | None = None
+    movement_name: str | None = None  # e.g. "I. Allegro con brio"
+    is_classical: bool = False
 
     @property
     def image(self) -> MediaItemImage | None:
@@ -381,6 +419,102 @@ class Track(MediaItem):
     def artist_str(self) -> str:
         """Return (combined) artist string for track."""
         return "/".join(x.name for x in self.artists)
+
+    @property
+    def composers(self) -> list[Artist | ItemMapping]:
+        """Return artists credited as composers, in tagged order."""
+        return [
+            c.artist
+            for c in sorted(self.credits, key=lambda x: x.position)
+            if c.role == ArtistRole.COMPOSER
+        ]
+
+
+@dataclass(kw_only=True)
+class Work(MediaItem):
+    """
+    Model for a musical Work (composition), distinct from any specific recording of it.
+
+    Recordings of the same work share one Work. Movements of a multi-part work link to
+    their parent Work via parent_work.
+    """
+
+    __hash__ = _MediaItemBase.__hash__
+    __eq__ = _MediaItemBase.__eq__
+
+    media_type: MediaType = MediaType.WORK
+    composers: UniqueList[Artist | ItemMapping] = field(default_factory=UniqueList)
+    catalog_numbers: list[str] = field(default_factory=list)  # ["Op. 67", "BWV 1041", "K. 525"]
+    work_type: WorkType | None = None
+    parent_work: ItemMapping | None = None  # for movements / sub-works
+    # the related works below are slim works that carry their composers
+    arrangement_of: UniqueList[Work | ItemMapping] = field(default_factory=UniqueList)
+    arrangements: UniqueList[Work | ItemMapping] = field(default_factory=UniqueList)
+    parts: UniqueList[Work | ItemMapping] = field(default_factory=UniqueList)  # e.g. its arias
+    composition_year: int | None = None
+    language: str | None = None  # ISO 639-3 code of the sung text's language, for vocal works
+    musical_key: str | None = None  # e.g. "C minor"
+    # in movement order; only filled when the work's page is requested
+    movements: list[WorkMovement] = field(default_factory=list)
+    movements_from_musicbrainz: bool = False  # whether the movements are those MusicBrainz lists
+
+
+@dataclass(kw_only=True)
+class RecordingHeading(DataClassDictMixin):
+    """The heading a recording shows under on the page of the work it was requested for."""
+
+    kind: RecordingHeadingKind
+    work: ItemMapping | None = None  # the work a work heading stands for
+    movement: int | None = None  # the number of the movement a movement heading stands for
+    order: int = 0  # position of the heading on the page
+    rank: int = 0  # position of the recording under the heading
+
+
+@dataclass(kw_only=True)
+class RecordingCoverage(DataClassDictMixin):
+    """What part of the work a recording holds, on the page of the work it was requested for."""
+
+    kind: RecordingCoverageKind
+    movement: int | None = None  # the number of the movement it holds whole or pieces of
+    held: int = 0  # the number of pieces or movements it holds, 0 for a whole movement
+    # the number of pieces or movements there are, 0 when unknown or for a whole movement
+    total: int = 0
+
+
+@dataclass(kw_only=True)
+class Recording(DataClassDictMixin):
+    """
+    One performance of a Work, grouping the tracks that hold its movements.
+
+    Recordings are not stored as media items; the server builds them on request.
+    """
+
+    key: str  # stable identifier of this grouping
+    work: ItemMapping
+    parent_work: ItemMapping | None = None  # the work that `work` is a part of
+    tracks: list[Track] = field(default_factory=list)  # in movement order
+    credits: list[Credit] = field(default_factory=list)  # performers, composer excluded
+    year: int | None = None
+    # every album the recording appears on, the album its tracks come from first
+    albums: list[ItemMapping] = field(default_factory=list)
+    duration: float = 0  # total of all movements, in seconds
+    movement_numbers: list[int] = field(default_factory=list)  # the movements it covers
+    # whether it covers every movement, only known when the work's movements are MusicBrainz's
+    complete: bool | None = None
+    # the movements of its work it covers, only when that work is a part of the requested work,
+    # such as an act of an opera, and it covers only some of them, such as two arias
+    part_movements: list[WorkMovement] = field(default_factory=list)
+    # the heading it shows under, only when requested for a work's page
+    heading: RecordingHeading | None = None
+    # the number of the movement of the requested work that is the part it is of, such as its act
+    part: int | None = None
+    # what it holds when that is not the whole work, None also when that is not known; only when
+    # requested for a work's page
+    coverage: RecordingCoverage | None = None
+    # the movement numbers each track counts towards on the requested work's page, by track uri
+    track_movements: dict[str, list[int]] = field(default_factory=dict)
+    # the name each track shows under on the requested work's page, by track uri
+    track_names: dict[str, str] = field(default_factory=dict)
 
 
 @dataclass(kw_only=True)
@@ -658,6 +792,7 @@ def _deserialize_recommendation_items(
         MediaType.PODCAST: Podcast,
         MediaType.PODCAST_EPISODE: PodcastEpisode,
         MediaType.GENRE: Genre,
+        MediaType.WORK: Work,
         MediaType.AUDIO_SOURCE: AudioSource,
         MediaType.COLLECTION: MediaCollection,
     }
@@ -716,6 +851,7 @@ MediaItemType = (
     Artist
     | Album
     | Track
+    | Work
     | Radio
     | Playlist
     | Audiobook

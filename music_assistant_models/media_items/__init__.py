@@ -14,12 +14,22 @@ from music_assistant_models.errors import InvalidDataError
 from music_assistant_models.unique_list import UniqueList
 
 from .audio_format import AudioFormat
+from .classical import (
+    ClassicalComposer,
+    ClassicalComposerFilters,
+    ClassicalInstrument,
+    ClassicalPerformer,
+    ClassicalPerformerFilters,
+    ClassicalWorkEntry,
+    ClassicalWorkFilters,
+)
 from .media_item import (
     Album,
     Artist,
     Audiobook,
     AudioSource,
     BrowseFolder,
+    Credit,
     Genre,
     ItemMapping,
     MediaCollection,
@@ -31,8 +41,12 @@ from .media_item import (
     PodcastEpisode,
     Radio,
     RecommendationFolder,
+    Recording,
+    RecordingCoverage,
+    RecordingHeading,
     SoundEffect,
     Track,
+    Work,
 )
 from .metadata import (
     AudioMetadata,
@@ -49,6 +63,7 @@ from .metadata import (
     MediaItemMetadata,
     MediaItemPalette,
     MediaItemTranscriptCue,
+    WorkMovement,
 )
 from .provider_mapping import ProviderMapping
 from .summary import (
@@ -64,6 +79,7 @@ from .summary import (
     RadioSummary,
     SummaryDialect,
     TrackSummary,
+    WorkSummary,
 )
 
 __all__ = [
@@ -77,6 +93,14 @@ __all__ = [
     "Audiobook",
     "AudiobookSummary",
     "BrowseFolder",
+    "ClassicalComposer",
+    "ClassicalComposerFilters",
+    "ClassicalInstrument",
+    "ClassicalPerformer",
+    "ClassicalPerformerFilters",
+    "ClassicalWorkEntry",
+    "ClassicalWorkFilters",
+    "Credit",
     "Genre",
     "GenreSummary",
     "ItemMapping",
@@ -110,11 +134,17 @@ __all__ = [
     "Radio",
     "RadioSummary",
     "RecommendationFolder",
+    "Recording",
+    "RecordingCoverage",
+    "RecordingHeading",
     "SoundEffect",
     "SummaryDialect",
     "Track",
     "TrackSummary",
     "UniqueList",
+    "Work",
+    "WorkMovement",
+    "WorkSummary",
 ]
 
 
@@ -145,6 +175,8 @@ def media_from_dict(media_item: dict[str, Any]) -> MediaItemType | ItemMapping:
         return Genre.from_dict(media_item)
     if media_item["media_type"] == "track":
         return Track.from_dict(media_item)
+    if media_item["media_type"] == "work":
+        return Work.from_dict(media_item)
     if media_item["media_type"] == "playlist":
         return Playlist.from_dict(media_item)
     if media_item["media_type"] == "radio":

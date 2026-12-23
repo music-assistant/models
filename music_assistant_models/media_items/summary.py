@@ -32,6 +32,7 @@ from .media_item import (
     Podcast,
     Radio,
     Track,
+    Work,
 )
 from .metadata import MediaItemMetadata
 from .provider_mapping import ProviderMapping
@@ -119,6 +120,26 @@ class TrackSummary(_SummaryBase, Track):
         default_factory=UniqueList
     )
     album: ItemMappingSummary | None = None
+    work: ItemMappingSummary | None = None
+
+
+@dataclass(kw_only=True, eq=False)
+class WorkSummary(_SummaryBase, Work):
+    """Summary variant of Work, used for listings."""
+
+    composers: UniqueList[ItemMappingSummary] = field(  # type: ignore[assignment]
+        default_factory=UniqueList
+    )
+    parent_work: ItemMappingSummary | None = None
+    arrangement_of: UniqueList[ItemMappingSummary] = field(  # type: ignore[assignment]
+        default_factory=UniqueList
+    )
+    arrangements: UniqueList[ItemMappingSummary] = field(  # type: ignore[assignment]
+        default_factory=UniqueList
+    )
+    parts: UniqueList[ItemMappingSummary] = field(  # type: ignore[assignment]
+        default_factory=UniqueList
+    )
 
 
 @dataclass(kw_only=True, eq=False)
@@ -154,6 +175,7 @@ MediaItemSummaryType = (
     ArtistSummary
     | AlbumSummary
     | TrackSummary
+    | WorkSummary
     | PlaylistSummary
     | RadioSummary
     | AudiobookSummary
