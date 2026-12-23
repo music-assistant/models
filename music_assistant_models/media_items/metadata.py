@@ -15,6 +15,7 @@ from music_assistant_models.enums import (
     ImageType,
     LinkType,
     LyricsKind,
+    Period,
     RecordingSource,
 )
 from music_assistant_models.helpers import create_safe_string, create_sort_name, merge_lists
@@ -262,6 +263,7 @@ class MediaItemMetadata(DataClassDictMixin):
     life_span: LifeSpan | None = None  # birth/death for persons, founded/disbanded for groups
     artist_entity_type: ArtistEntityType | None = None  # MusicBrainz artist entity type
     country: str | None = None  # ISO 3166-1 code of the country the artist is from
+    period: Period | None = None  # classical period of a composer
     review: str | None = None
     explicit: bool | None = None
     # NOTE: images is a list of available images, sorted by preference
@@ -308,9 +310,6 @@ class MediaItemMetadata(DataClassDictMixin):
     recording_source: RecordingSource | None = None  # tracks only
     # classical_tag: whether the source of a track marks it as classical
     classical_tag: bool | None = None  # tracks only
-    # movements: the movements MusicBrainz lists as parts of a work, in order; a client reads
-    # the movements of the work itself instead
-    movements: list[WorkMovement] | None = None  # works only
 
     def update(
         self,
@@ -332,10 +331,10 @@ class MediaItemMetadata(DataClassDictMixin):
                 continue
             # a subclass, such as MediaCollectionMetadata, may have fields new_values lacks
             new_val = getattr(new_values, fld.name, None)
-            if fld.name in ("word_lyrics", "movements"):
+            if fld.name == "word_lyrics":
                 # replace the whole document when the slot is empty, never merge lines
-                if new_val and not getattr(self, fld.name):
-                    setattr(self, fld.name, new_val)
+                if new_val and not self.word_lyrics:
+                    self.word_lyrics = new_val
                 continue
             if new_val is None:
                 continue

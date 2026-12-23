@@ -34,6 +34,7 @@ from music_assistant_models.media_items import (
     WorkSummary,
     media_from_dict,
 )
+from music_assistant_models.media_items.metadata import MediaItemMetadata
 from music_assistant_models.unique_list import UniqueList
 
 
@@ -251,27 +252,27 @@ def test_track_credits_roundtrip() -> None:
 
 
 def test_artist_classical_fields_roundtrip() -> None:
-    """Artist.period and is_classical round-trip."""
+    """An artist's period and is_classical round-trip."""
     artist = Artist(
         item_id="a1",
         provider="test",
         name="Bach",
         provider_mappings=set(),
-        period=Period.BAROQUE,
+        metadata=MediaItemMetadata(period=Period.BAROQUE),
         is_classical=True,
     )
     payload = artist.to_dict()
-    assert payload["period"] == "baroque"
+    assert payload["metadata"]["period"] == "baroque"
     restored = Artist.from_dict(payload)
-    assert restored.period is Period.BAROQUE
+    assert restored.metadata.period is Period.BAROQUE
     assert restored.is_classical is True
 
 
 def test_artist_unknown_period_deserializes_to_unknown() -> None:
     """A period value unknown to this version deserializes to UNKNOWN instead of failing."""
     payload = Artist(item_id="a1", provider="test", name="X", provider_mappings=set()).to_dict()
-    payload["period"] = "not_a_real_period"
-    assert Artist.from_dict(payload).period is Period.UNKNOWN
+    payload["metadata"]["period"] = "not_a_real_period"
+    assert Artist.from_dict(payload).metadata.period is Period.UNKNOWN
 
 
 def test_work_related_works_roundtrip() -> None:
@@ -306,7 +307,7 @@ def test_work_related_works_roundtrip() -> None:
 
 
 def test_work_movements_roundtrip() -> None:
-    """A Work's movements and the movements stored in its metadata round-trip."""
+    """A Work's movements round-trip, empty by default."""
     movements = [
         WorkMovement(number=1, name="I. Allegro con brio", mbid="m1"),
         WorkMovement(number=2, name="II. Andante con moto"),
@@ -327,17 +328,14 @@ def test_work_movements_roundtrip() -> None:
         movements=movements,
         movements_from_musicbrainz=True,
     )
-    work.metadata.movements = movements
     payload = work.to_dict()
     restored = Work.from_dict(payload)
     assert restored.movements == movements
     assert restored.movements_from_musicbrainz is True
-    assert restored.metadata.movements == movements
     assert restored.to_dict() == payload
     bare = Work(item_id="w2", provider="library", name="Bare", provider_mappings=set())
     assert bare.movements == []
     assert bare.movements_from_musicbrainz is False
-    assert bare.metadata.movements is None
     bare_movement = WorkMovement.from_dict({"number": 1, "name": "I"})
     assert bare_movement.under_part is False
     assert (bare_movement.short_name, bare_movement.excerpt) == (None, False)

@@ -18,7 +18,6 @@ from music_assistant_models.enums import (
     ExternalID,
     ImageType,
     MediaType,
-    Period,
     RecommendationFolderType,
     RecordingCoverageKind,
     RecordingHeadingKind,
@@ -347,7 +346,6 @@ class Artist(MediaItem):
 
     media_type: MediaType = MediaType.ARTIST
     artist_type: ArtistType = ArtistType.SINGER
-    period: Period | None = None
     is_classical: bool = False
 
 

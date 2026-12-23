@@ -1,7 +1,7 @@
 """Tests for MediaItemMetadata."""
 
-from music_assistant_models.enums import RecordingSource
-from music_assistant_models.media_items.metadata import MediaItemMetadata, WorkMovement
+from music_assistant_models.enums import Period, RecordingSource
+from music_assistant_models.media_items.metadata import MediaItemMetadata
 
 
 def test_last_musicbrainz_lookup_defaults_to_none() -> None:
@@ -49,10 +49,9 @@ def test_unknown_recording_source_reads_as_a_name_search() -> None:
     assert stored.recording_source == RecordingSource.SEARCH
 
 
-def test_update_keeps_the_stored_movements_as_a_whole() -> None:
-    """An update fills empty movements and never adds single movements to stored ones."""
-    movements = [WorkMovement(number=1, name="Allegro"), WorkMovement(number=2, name="Lento")]
+def test_update_keeps_a_stored_period() -> None:
+    """An update fills an empty period and keeps a stored one."""
     metadata = MediaItemMetadata()
-    metadata.update(MediaItemMetadata(movements=movements))
-    metadata.update(MediaItemMetadata(movements=[WorkMovement(number=1, name="Alegro")]))
-    assert metadata.movements == movements
+    metadata.update(MediaItemMetadata(period=Period.BAROQUE))
+    metadata.update(MediaItemMetadata(period=Period.ROMANTIC))
+    assert metadata.period == Period.BAROQUE
