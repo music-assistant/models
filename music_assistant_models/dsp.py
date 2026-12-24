@@ -416,7 +416,8 @@ class DSPConfig(DataClassDictMixin):
 
     # Enable/disable the complete DSP configuration
     enabled: bool = False
-    # List of DSP filters that are applied in order, with at most one loudness filter
+    # List of DSP filters that are applied in order, with at most one loudness filter and at
+    # most one speaker distance filter
     filters: list[DSPFilter] = field(default_factory=list)
     # deprecated: replaced by a Gain filter at the start of the filters, no longer applied
     # TODO: remove after the 2.13 release
@@ -438,6 +439,8 @@ class DSPConfig(DataClassDictMixin):
             raise ValueError("Output gain must be in the range -60.0 to 60.0 dB")
         if sum(isinstance(f, LoudnessFilter) for f in self.filters) > 1:
             raise ValueError("Only one loudness filter is allowed")
+        if sum(isinstance(f, SpeakerDistanceFilter) for f in self.filters) > 1:
+            raise ValueError("Only one speaker distance filter is allowed")
         # Validate filters
         for f in self.filters:
             f.validate()

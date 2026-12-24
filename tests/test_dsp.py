@@ -561,6 +561,15 @@ def test_speaker_distance_filter_validate() -> None:
         SpeakerDistanceFilter(enabled=True, distances={AudioChannel.UNKNOWN: 1.0}).validate()
 
 
+def test_dsp_config_rejects_second_speaker_distance() -> None:
+    """A DSP config holds at most one speaker distance filter."""
+    with pytest.raises(ValueError, match="speaker distance"):
+        DSPConfig(
+            filters=[SpeakerDistanceFilter(enabled=True), SpeakerDistanceFilter(enabled=False)]
+        ).validate()
+    DSPConfig(filters=[SpeakerDistanceFilter(enabled=True)]).validate()
+
+
 def test_speaker_maps_refuse_all_and_unknown() -> None:
     """A per-speaker preamp and impulse response name one speaker."""
     ParametricEQFilter(enabled=True, per_channel_preamp={AudioChannel.LFE: -6.0}).validate()
