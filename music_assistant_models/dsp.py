@@ -244,7 +244,7 @@ class HighLowPassFilter(DSPFilterBase):
     frequency: float = 80.0
     # Filter steepness in dB per octave
     slope: HighLowPassSlope = HighLowPassSlope.DB12
-    # Channel the filter applies to. ALL keeps the previous behaviour of every channel.
+    # Channel the filter applies to. On a 5.1 or 7.1 stream, ALL leaves the LFE alone.
     channel: AudioChannel = AudioChannel.ALL
 
     def validate(self) -> None:
