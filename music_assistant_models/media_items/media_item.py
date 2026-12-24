@@ -702,6 +702,8 @@ class RecommendationFolder(BrowseFolder):
     supports_provider_filter: bool = False
     # whether this row's items endpoint can leave out fully played items
     supports_hide_played: bool = False
+    # whether this row's items endpoint can add the next audiobook of started collections
+    supports_include_next_in_collection: bool = False
 
     @property
     def _translation_group(self) -> str:
