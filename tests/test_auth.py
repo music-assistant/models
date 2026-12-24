@@ -1,5 +1,7 @@
 """Tests for the authentication models."""
 
+from datetime import UTC, datetime
+
 import pytest
 
 from music_assistant_models.auth import (
@@ -9,6 +11,7 @@ from music_assistant_models.auth import (
     SignInMethod,
     SignInOptions,
     User,
+    UserIdentity,
     UserRole,
     UserSummary,
 )
@@ -94,6 +97,51 @@ def test_user_allow_explicit() -> None:
     user.allow_explicit = False
     assert user.to_dict()["allow_explicit"] is False
     assert User.from_dict(user.to_dict()).allow_explicit is False
+
+
+def test_user_email() -> None:
+    """Test that a user has no email address by default and round trips one."""
+    # a user from an older server, without the field, still deserializes
+    user = User.from_dict({"user_id": "abc123", "username": "testuser", "role": "user"})
+    assert user.email is None
+
+    user.email = "testuser@example.com"
+    assert User.from_dict(user.to_dict()).email == "testuser@example.com"
+
+
+def test_user_identity_defaults_and_roundtrip() -> None:
+    """Test the defaults of a user identity and that it round trips."""
+    identity = UserIdentity.from_dict(
+        {
+            "identity_id": "identity1",
+            "user_id": "abc123",
+            "provider_type": "some_future_type",
+            "provider_id": "oidc--abc123",
+            "provider_name": "Company login",
+            "issuer": "https://idp.example.com/",
+        }
+    )
+    # an identity from a newer server still deserializes, without reading as a password account
+    assert identity.provider_type == AuthProviderType.UNKNOWN
+    assert identity.email is None
+    assert identity.email_verified is False
+    assert identity.display_name is None
+    assert identity.last_login_at is None
+
+    identity = UserIdentity(
+        identity_id="identity1",
+        user_id="abc123",
+        provider_type=AuthProviderType.OIDC,
+        provider_id="oidc--abc123",
+        provider_name="Company login",
+        issuer="https://idp.example.com/",
+        email="testuser@example.com",
+        email_verified=True,
+        display_name="Test User",
+        last_login_at=datetime(2026, 1, 2, 3, 4, 5, tzinfo=UTC),
+    )
+    assert identity.to_dict()["provider_type"] == "oidc"
+    assert UserIdentity.from_dict(identity.to_dict()) == identity
 
 
 def test_config_providers_own_scope() -> None:

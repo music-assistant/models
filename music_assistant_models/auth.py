@@ -97,6 +97,8 @@ class User(DataClassORJSONMixin):
     provider_filter: list[str] = field(default_factory=list)
     player_filter: list[str] = field(default_factory=list)
     allow_explicit: bool = True
+    # set by an administrator; an identity provider that verified this address signs the user in
+    email: str | None = None
 
 
 @dataclass
@@ -139,6 +141,26 @@ class UserAuthProvider(DataClassORJSONMixin):
     provider_type: AuthProviderType
     provider_user_id: str  # The user ID from the provider (e.g., HA user ID)
     created_at: datetime = field(default_factory=lambda: datetime.now(UTC))
+
+
+@dataclass
+class UserIdentity(DataClassORJSONMixin):
+    """An account at an identity provider that a user signs in with."""
+
+    identity_id: str
+    user_id: str
+    provider_type: AuthProviderType
+    # "homeassistant" or the instance id of the auth provider that verified the identity
+    provider_id: str
+    # name of that provider, as on its sign-in button
+    provider_name: str
+    issuer: str
+    # the profile the identity provider gave at the last sign-in
+    email: str | None = None
+    email_verified: bool = False
+    display_name: str | None = None
+    created_at: datetime = field(default_factory=lambda: datetime.now(UTC))
+    last_login_at: datetime | None = None
 
 
 @dataclass
