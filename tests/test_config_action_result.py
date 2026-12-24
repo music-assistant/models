@@ -94,7 +94,7 @@ def test_translation_machinery_is_stripped_from_the_api_payload() -> None:
     with _resolver_active({"core.cache.config_actions.clear_cache.result": "Geleegd"}):
         payload = result.to_dict()
 
-    assert payload == {"message": "Geleegd", "open_url": None}
+    assert payload == {"message": "Geleegd", "open_url": None, "open_page": None}
 
 
 def test_translation_machinery_is_kept_without_a_resolver() -> None:
