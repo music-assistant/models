@@ -8,7 +8,6 @@ from music_assistant_models.dsp import (
     CompressorFilter,
     ConvolutionFilter,
     CrossfeedFilter,
-    DelayFilter,
     DSPConfig,
     DSPFilterType,
     GainFilter,
@@ -19,6 +18,7 @@ from music_assistant_models.dsp import (
     ParametricEQBand,
     ParametricEQFilter,
     SafetyLimiterFilter,
+    SpeakerDistanceFilter,
     StereoWidthFilter,
     TransposeFilter,
 )
@@ -530,25 +530,138 @@ def test_legacy_left_right_bands_roundtrip() -> None:
     ]
 
 
-def test_delay_roundtrip() -> None:
-    """A delay filter and the per-speaker targets round-trip to their classes."""
+def test_speaker_distance_roundtrip() -> None:
+    """A speaker distance filter and the per-speaker targets round-trip to their classes."""
     config = DSPConfig(
         enabled=True,
         filters=[
-            DelayFilter(enabled=True, distances={AudioChannel.FC: 1.5}),
+            SpeakerDistanceFilter(enabled=True, distances={AudioChannel.FC: 1.5}),
             HighLowPassFilter(enabled=True, channel=AudioChannel.LFE),
             ConvolutionFilter(enabled=True, per_channel_irs={AudioChannel.FC: "ir-fc"}),
         ],
     )
     restored = DSPConfig.from_dict(config.to_dict())
     assert restored == config
-    assert isinstance(restored.filters[0], DelayFilter)
+    assert isinstance(restored.filters[0], SpeakerDistanceFilter)
+    assert restored.to_dict()["filters"][0]["type"] == "speaker_distance"
 
 
-def test_delay_filter_validate() -> None:
-    """Distance validates within 0 to 50 metres."""
-    DelayFilter(enabled=True, distances={AudioChannel.FL: 0.0, AudioChannel.FR: 50.0}).validate()
+def test_speaker_distance_filter_validate() -> None:
+    """Distance validates within 0 to 50 metres, on a speaker."""
+    SpeakerDistanceFilter(
+        enabled=True, distances={AudioChannel.FL: 0.0, AudioChannel.FR: 50.0}
+    ).validate()
     with pytest.raises(ValueError, match="Distance"):
-        DelayFilter(enabled=True, distances={AudioChannel.FL: 50.1}).validate()
+        SpeakerDistanceFilter(enabled=True, distances={AudioChannel.FL: 50.1}).validate()
+    with pytest.raises(ValueError, match="Distance"):
+        SpeakerDistanceFilter(enabled=True, distances={AudioChannel.BL: -0.1}).validate()
     with pytest.raises(ValueError, match="ALL"):
-        DelayFilter(enabled=True, distances={AudioChannel.ALL: 1.0}).validate()
+        SpeakerDistanceFilter(enabled=True, distances={AudioChannel.ALL: 1.0}).validate()
+    with pytest.raises(ValueError, match="UNKNOWN"):
+        SpeakerDistanceFilter(enabled=True, distances={AudioChannel.UNKNOWN: 1.0}).validate()
+
+
+def test_speaker_maps_refuse_all_and_unknown() -> None:
+    """A per-speaker preamp and impulse response name one speaker."""
+    ParametricEQFilter(enabled=True, per_channel_preamp={AudioChannel.LFE: -6.0}).validate()
+    ConvolutionFilter(enabled=True, per_channel_irs={AudioChannel.SR: "ir"}).validate()
+    for channel in (AudioChannel.ALL, AudioChannel.UNKNOWN):
+        with pytest.raises(ValueError, match=channel.name):
+            ParametricEQFilter(enabled=True, per_channel_preamp={channel: -6.0}).validate()
+        with pytest.raises(ValueError, match=channel.name):
+            ConvolutionFilter(enabled=True, per_channel_irs={channel: "ir"}).validate()
+
+
+# A config with every filter type, as stored before the filters could target a speaker
+STORED_BEFORE_SPEAKERS = {
+    "enabled": True,
+    "filters": [
+        {"enabled": True, "type": "gain", "gain": -3.0},
+        {
+            "enabled": True,
+            "preamp": -2.0,
+            "per_channel_preamp": {"FL": -1.5, "FR": 0.5},
+            "type": "parametric_eq",
+            "bands": [
+                {
+                    "frequency": 100.0,
+                    "q": 0.7,
+                    "gain": 3.0,
+                    "type": "low_shelf",
+                    "enabled": True,
+                    "channel": "ALL",
+                },
+                {
+                    "frequency": 2000.0,
+                    "q": 1.0,
+                    "gain": -4.0,
+                    "type": "peak",
+                    "enabled": True,
+                    "channel": "FL",
+                },
+                {
+                    "frequency": 8000.0,
+                    "q": 1.0,
+                    "gain": 2.0,
+                    "type": "high_shelf",
+                    "enabled": False,
+                    "channel": "FR",
+                },
+            ],
+        },
+        {
+            "enabled": True,
+            "type": "tone_control",
+            "bass_level": 2.0,
+            "mid_level": -1.0,
+            "treble_level": 1.5,
+        },
+        {"enabled": True, "type": "balance", "balance": -20.0},
+        {"enabled": True, "type": "convolution", "ir_id": "0123456789abcdef", "gain": -1.0},
+        {
+            "enabled": True,
+            "type": "high_low_pass",
+            "mode": "high_pass",
+            "frequency": 60.0,
+            "slope": 24,
+        },
+        {"enabled": False, "type": "stereo_width", "width": 1.3},
+        {"enabled": True, "type": "crossfeed", "strength": 0.3, "soundstage": 0.6},
+        {"enabled": True, "type": "transpose", "semitones": -0.318},
+        {
+            "enabled": True,
+            "type": "compressor",
+            "threshold": -20.0,
+            "ratio": 3.0,
+            "attack": 20.0,
+            "release": 250.0,
+            "knee": 9.0,
+            "makeup": 0.0,
+        },
+        {"enabled": True, "type": "loudness", "reference_volume": 60},
+        {"enabled": True, "type": "safety_limiter", "ceiling": -1.0},
+    ],
+    "input_gain": 0.0,
+    "output_gain": 0.0,
+    "preset_id": "p1",
+}
+
+
+def test_stored_config_loads_and_saves_unchanged() -> None:
+    """A stored config keeps its meaning; a save adds only the defaults of the new fields."""
+    config = DSPConfig.from_dict(STORED_BEFORE_SPEAKERS)
+    config.validate()
+    saved = config.to_dict()
+    added = {
+        "high_low_pass": {"channel": "ALL"},
+        "convolution": {"per_channel_irs": {}},
+    }
+    expected = {
+        **STORED_BEFORE_SPEAKERS,
+        "filters": [
+            {**stored, **added.get(stored["type"], {})}
+            for stored in STORED_BEFORE_SPEAKERS["filters"]
+        ],
+    }
+    assert saved == expected
+    assert DSPConfig.from_dict(saved) == config

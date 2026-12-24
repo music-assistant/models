@@ -46,7 +46,7 @@ class DSPFilterType(StrEnum):
     SAFETY_LIMITER = "safety_limiter"
     COMPRESSOR = "compressor"
     LOUDNESS = "loudness"
-    DELAY = "delay"
+    SPEAKER_DISTANCE = "speaker_distance"
 
 
 @dataclass
@@ -193,8 +193,9 @@ class ConvolutionFilter(DSPFilterBase):
     ir_id: str = ""
     # Output gain in dB applied after the convolution, can be negative or positive
     gain: float = 0.0
-    # Mono impulse response per speaker, used on a stream wider than stereo.
-    # An empty map leaves a stereo stream on ir_id and skips a wider stream.
+    # Impulse response per speaker, used on a 5.1 or 7.1 stream in place of ir_id. A stereo
+    # file gives a left speaker its left channel, a right speaker its right channel and the
+    # centre and LFE the mix of both.
     per_channel_irs: dict[AudioChannel, str] = field(default_factory=dict)
 
     def validate(self) -> None:
@@ -371,16 +372,17 @@ class LoudnessFilter(DSPFilterBase):
 
 
 @dataclass
-class DelayFilter(DSPFilterBase):
-    """Model for a per-speaker distance delay."""
+class SpeakerDistanceFilter(DSPFilterBase):
+    """Model for the distance from the listener to each speaker."""
 
-    type: Literal[DSPFilterType.DELAY] = DSPFilterType.DELAY
-    # Distance from the listener to each speaker, in metres. The nearest speaker
-    # is delayed by 0 and every other speaker is delayed by the extra path.
+    type: Literal[DSPFilterType.SPEAKER_DISTANCE] = DSPFilterType.SPEAKER_DISTANCE
+    # Distance from the listener to each speaker, in metres. The nearest speaker gets the
+    # largest delay and the farthest speaker gets none. A speaker without a distance is
+    # not delayed.
     distances: dict[AudioChannel, float] = field(default_factory=dict)
 
     def validate(self) -> None:
-        """Validate the Delay filter."""
+        """Validate the Speaker Distance filter."""
         if AudioChannel.ALL in self.distances:
             raise ValueError("AudioChannel.ALL is not allowed in distances")
         if AudioChannel.UNKNOWN in self.distances:
@@ -404,7 +406,7 @@ DSPFilter = (
     | SafetyLimiterFilter
     | CompressorFilter
     | LoudnessFilter
-    | DelayFilter
+    | SpeakerDistanceFilter
 )
 
 
