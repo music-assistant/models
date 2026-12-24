@@ -91,7 +91,8 @@ class ParametricEQBand(DataClassDictMixin):
     type: ParametricEQBandType = ParametricEQBandType.PEAK
     # Enable/disable the band
     enabled: bool = True
-    # Channel to apply the band to
+    # Channel to apply the band to. On a 5.1 or 7.1 stream, a high pass or low pass band on
+    # ALL leaves the LFE alone.
     channel: AudioChannel = AudioChannel.ALL
 
 
