@@ -5,7 +5,6 @@ import pytest
 from music_assistant_models.dsp import (
     AudioChannel,
     BalanceFilter,
-    BassManagementFilter,
     CompressorFilter,
     ConvolutionFilter,
     CrossfeedFilter,
@@ -531,13 +530,12 @@ def test_legacy_left_right_bands_roundtrip() -> None:
     ]
 
 
-def test_delay_and_bass_management_roundtrip() -> None:
-    """Delay and bass management filters round-trip to their classes."""
+def test_delay_roundtrip() -> None:
+    """A delay filter and the per-speaker targets round-trip to their classes."""
     config = DSPConfig(
         enabled=True,
         filters=[
             DelayFilter(enabled=True, distances={AudioChannel.FC: 1.5}),
-            BassManagementFilter(enabled=True, frequency=80.0, lfe_gain=-2.0),
             HighLowPassFilter(enabled=True, channel=AudioChannel.LFE),
             ConvolutionFilter(enabled=True, per_channel_irs={AudioChannel.FC: "ir-fc"}),
         ],
@@ -545,7 +543,6 @@ def test_delay_and_bass_management_roundtrip() -> None:
     restored = DSPConfig.from_dict(config.to_dict())
     assert restored == config
     assert isinstance(restored.filters[0], DelayFilter)
-    assert isinstance(restored.filters[1], BassManagementFilter)
 
 
 def test_delay_filter_validate() -> None:
@@ -555,12 +552,3 @@ def test_delay_filter_validate() -> None:
         DelayFilter(enabled=True, distances={AudioChannel.FL: 50.1}).validate()
     with pytest.raises(ValueError, match="ALL"):
         DelayFilter(enabled=True, distances={AudioChannel.ALL: 1.0}).validate()
-
-
-def test_bass_management_filter_validate() -> None:
-    """Crossover and LFE gain stay inside their ranges."""
-    BassManagementFilter(enabled=True).validate()
-    with pytest.raises(ValueError, match="Crossover"):
-        BassManagementFilter(enabled=True, frequency=19.9).validate()
-    with pytest.raises(ValueError, match="LFE gain"):
-        BassManagementFilter(enabled=True, lfe_gain=12.1).validate()

@@ -47,7 +47,6 @@ class DSPFilterType(StrEnum):
     COMPRESSOR = "compressor"
     LOUDNESS = "loudness"
     DELAY = "delay"
-    BASS_MANAGEMENT = "bass_management"
 
 
 @dataclass
@@ -391,24 +390,6 @@ class DelayFilter(DSPFilterBase):
                 raise ValueError("Distance must be in the range 0.0 to 50.0 metres")
 
 
-@dataclass
-class BassManagementFilter(DSPFilterBase):
-    """Model for bass management on a surround stream."""
-
-    type: Literal[DSPFilterType.BASS_MANAGEMENT] = DSPFilterType.BASS_MANAGEMENT
-    # Crossover frequency in Hz
-    frequency: float = 80.0
-    # Gain applied to the LFE channel after the bass is summed, in dB
-    lfe_gain: float = 0.0
-
-    def validate(self) -> None:
-        """Validate the Bass Management filter."""
-        if not 20.0 <= self.frequency <= 200.0:
-            raise ValueError("Crossover frequency must be in the range 20.0 to 200.0 Hz")
-        if not -60.0 <= self.lfe_gain <= 12.0:
-            raise ValueError("LFE gain must be in the range -60.0 to 12.0 dB")
-
-
 # Type alias for all possible DSP filters
 DSPFilter = (
     ParametricEQFilter
@@ -424,7 +405,6 @@ DSPFilter = (
     | CompressorFilter
     | LoudnessFilter
     | DelayFilter
-    | BassManagementFilter
 )
 
 
