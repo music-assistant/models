@@ -194,9 +194,10 @@ class ConvolutionFilter(DSPFilterBase):
     ir_id: str = ""
     # Output gain in dB applied after the convolution, can be negative or positive
     gain: float = 0.0
-    # Impulse response per speaker, used on a 5.1 or 7.1 stream in place of ir_id. A stereo
-    # file gives a left speaker its left channel, a right speaker its right channel and the
-    # centre and LFE the mix of both.
+    # Impulse response per speaker of a 5.1 or 7.1 stream. ir_id holds a stereo response and
+    # is not used on such a stream, so a speaker without an entry here is not convolved.
+    # A stereo file gives a left speaker its left channel, a right speaker its right
+    # channel and the centre and LFE the mix of both.
     per_channel_irs: dict[AudioChannel, str] = field(default_factory=dict)
 
     def validate(self) -> None:
