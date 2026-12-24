@@ -100,6 +100,9 @@ class AudioDSPDetails(DataClassDictMixin):
     # Bass boost in dB that loudness plays on this output, None when no loudness plays.
     # Loudness is not part of the filters.
     loudness_bass_db: float | None = None
+    # Delay in milliseconds that the speaker distances give each speaker of this output, empty
+    # when no speaker is delayed. Speaker distances are not part of the filters.
+    speaker_delays_ms: dict[AudioChannel, float] = field(default_factory=dict)
 
 
 @dataclass(kw_only=True)
