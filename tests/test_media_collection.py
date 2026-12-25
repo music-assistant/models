@@ -123,7 +123,7 @@ def test_nested_collection_roundtrips() -> None:
 def test_item_collection_without_folder_fields() -> None:
     """An entry stored before the folder fields existed is a top level collection."""
     assert MediaItemCollection.from_dict({"title": "Series", "sequence": 1}) == MediaItemCollection(
-        title="Series", sequence=1, parents=[], provider_instance=None
+        title="Series", sequence=1, parents=[], provider_instance=None, parent_sequences=[]
     )
 
 
@@ -134,7 +134,12 @@ def test_item_collection_folders_with_the_same_title() -> None:
         MediaItemCollection(title="Rock", provider_instance="account_1"),
         MediaItemCollection(title="Rock", provider_instance="account_2"),
         MediaItemCollection(title="Rock", parents=["90s"], provider_instance="account_1"),
-        MediaItemCollection(title="Rock", parents=["80s", "90s"], provider_instance="account_1"),
+        MediaItemCollection(
+            title="Rock",
+            parents=["80s", "90s"],
+            provider_instance="account_1",
+            parent_sequences=[2.5, None],
+        ),
     ]
     metadata = MediaItemMetadata(collections=UniqueList(folders))
     restored = MediaItemMetadata.from_dict(orjson.loads(orjson.dumps(metadata.to_dict())))

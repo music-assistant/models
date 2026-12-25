@@ -199,6 +199,9 @@ class MediaItemCollection(DataClassDictMixin):
     # sequence is used for sorting
     # we will first sort by number, and then alphabetically
     sequence: float | str | None = None
+    # the item's sequence in each of the parents, empty if unknown
+    # a folder is placed in its parent by the first of its items
+    parent_sequences: list[float | str | None] = field(default_factory=list)
 
     def __hash__(self) -> int:
         """Return custom hash."""
