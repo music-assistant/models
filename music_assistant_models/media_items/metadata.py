@@ -10,7 +10,14 @@ from typing import Any
 
 from mashumaro import DataClassDictMixin
 
-from music_assistant_models.enums import ArtistEntityType, ImageType, LinkType, LyricsKind
+from music_assistant_models.enums import (
+    ArtistEntityType,
+    ImageType,
+    LinkType,
+    LyricsKind,
+    Period,
+    RecordingSource,
+)
 from music_assistant_models.helpers import create_safe_string, create_sort_name, merge_lists
 from music_assistant_models.unique_list import UniqueList
 
@@ -217,6 +224,26 @@ class AudioMetadata(DataClassDictMixin):
 
 
 @dataclass(frozen=True, kw_only=True)
+class WorkMovement(DataClassDictMixin):
+    """A movement of a work, such as "I. Allegro con brio" of a symphony."""
+
+    number: int  # position of the movement within the work
+    name: str  # name without the work's title, keeping a numeral it starts with
+    mbid: str | None = None  # MusicBrainz work id of the movement
+    parent: int | None = None  # number of the movement this one is part of, such as its act
+    # library id of the part work the movement is, such as an act; only filled per request
+    work_id: str | None = None
+    # whether the work's page lists it under a part, such as an aria under its act; only
+    # filled per request
+    under_part: bool = False
+    # the name shortened to its quoted words after any score number or scene, such as
+    # "XXXIX. Erbarme dich, mein Gott", without an excerpt ending; only filled per request
+    short_name: str | None = None
+    # whether the name ends in " (excerpt)"; only filled per request
+    excerpt: bool = False
+
+
+@dataclass(frozen=True, kw_only=True)
 class LifeSpan(DataClassDictMixin):
     """Life span dates for an artist (person or group)."""
 
@@ -235,6 +262,8 @@ class MediaItemMetadata(DataClassDictMixin):
     # Artist-specific metadata (applicable to Artist media type only)
     life_span: LifeSpan | None = None  # birth/death for persons, founded/disbanded for groups
     artist_entity_type: ArtistEntityType | None = None  # MusicBrainz artist entity type
+    country: str | None = None  # ISO 3166-1 code of the country the artist is from
+    period: Period | None = None  # classical period of a composer
     review: str | None = None
     explicit: bool | None = None
     # NOTE: images is a list of available images, sorted by preference
@@ -272,6 +301,15 @@ class MediaItemMetadata(DataClassDictMixin):
     # last_musicbrainz_lookup: timestamp the item was last looked up on MusicBrainz,
     # set on every attempt, so an item MusicBrainz does not know is not retried endlessly
     last_musicbrainz_lookup: int | None = None
+    # recording_year: the year a track was recorded, as MusicBrainz dates its sessions
+    recording_year: int | None = None  # tracks only
+    # last_musicbrainz_recording_lookup: timestamp a track's MusicBrainz recording was last
+    # read for its performers and recording year
+    last_musicbrainz_recording_lookup: int | None = None  # tracks only
+    # recording_source: where a track's MusicBrainz recording id came from
+    recording_source: RecordingSource | None = None  # tracks only
+    # classical_tag: whether the source of a track marks it as classical
+    classical_tag: bool | None = None  # tracks only
 
     def update(
         self,
@@ -315,6 +353,7 @@ class MediaItemMetadata(DataClassDictMixin):
                     "popularity",
                     "last_refresh",
                     "last_musicbrainz_lookup",
+                    "last_musicbrainz_recording_lookup",
                 )
             ) or cur_val is None:
                 setattr(self, fld.name, new_val)
