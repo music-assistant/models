@@ -4,7 +4,7 @@ from typing import Any
 
 import orjson
 
-from music_assistant_models.enums import MediaType
+from music_assistant_models.enums import CollectionType, MediaType
 from music_assistant_models.helpers import get_serializable_value
 from music_assistant_models.media_items import (
     Audiobook,
@@ -23,6 +23,7 @@ def _make_media_collection_audiobook() -> MediaCollection:
         item_id="audiobook_collection",
         provider="library",
         name="Audiobook Collection",
+        collection_type=CollectionType.SERIES,
         provider_mappings=set(),
         items=UniqueList(
             [
@@ -63,6 +64,12 @@ def test_media_collection_serialize_roundtrip() -> None:
     assert restored.to_dict() == data
     assert isinstance(restored.metadata, MediaCollectionMetadata)
     assert restored.metadata.in_progress is True
+    assert restored.collection_type is CollectionType.SERIES
+    # a server older than the field, and one with a newer type
+    del data["collection_type"]
+    assert MediaCollection.from_dict(data).collection_type is CollectionType.COLLECTION
+    data["collection_type"] = "box_set"
+    assert MediaCollection.from_dict(data).collection_type is CollectionType.UNKNOWN
     # a client that only knows the plain metadata still reads it
     assert MediaItemMetadata.from_dict(data["metadata"]).images is None
 
@@ -121,9 +128,14 @@ def test_nested_collection_roundtrips() -> None:
 
 
 def test_item_collection_without_folder_fields() -> None:
-    """An entry stored before the folder fields existed is a top level collection."""
+    """An entry stored before the folder fields existed is a top level series."""
     assert MediaItemCollection.from_dict({"title": "Series", "sequence": 1}) == MediaItemCollection(
-        title="Series", sequence=1, parents=[], provider_instance=None, parent_sequences=[]
+        title="Series",
+        collection_type=CollectionType.SERIES,
+        sequence=1,
+        parents=[],
+        provider_instance=None,
+        parent_sequences=[],
     )
 
 

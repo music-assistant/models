@@ -14,6 +14,7 @@ from music_assistant_models.access import PlaylistAccess
 from music_assistant_models.enums import (
     AlbumType,
     ArtistType,
+    CollectionType,
     ExternalID,
     ImageType,
     MediaType,
@@ -536,6 +537,7 @@ class MediaCollection[M](MediaItem):
 
     items: UniqueListItems[M] = field(default_factory=UniqueListItems)
     metadata: MediaCollectionMetadata = field(default_factory=MediaCollectionMetadata)
+    collection_type: CollectionType = CollectionType.COLLECTION
     media_type: MediaType = MediaType.COLLECTION
 
     class Config:

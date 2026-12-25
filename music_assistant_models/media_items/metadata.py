@@ -10,7 +10,13 @@ from typing import Any
 
 from mashumaro import DataClassDictMixin
 
-from music_assistant_models.enums import ArtistEntityType, ImageType, LinkType, LyricsKind
+from music_assistant_models.enums import (
+    ArtistEntityType,
+    CollectionType,
+    ImageType,
+    LinkType,
+    LyricsKind,
+)
 from music_assistant_models.helpers import create_safe_string, create_sort_name, merge_lists
 from music_assistant_models.unique_list import UniqueList
 
@@ -192,6 +198,7 @@ class MediaItemCollection(DataClassDictMixin):
     """
 
     title: str
+    collection_type: CollectionType = CollectionType.SERIES
     # titles of the folders above this one, outermost first, empty at the top level
     parents: list[str] = field(default_factory=list)
     # the account a folder belongs to, None merges the collection across providers by its title

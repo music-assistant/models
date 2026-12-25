@@ -52,6 +52,20 @@ class MediaType(StrEnum, metaclass=MediaTypeMeta):
         return cls.UNKNOWN
 
 
+class CollectionType(StrEnum):
+    """Enum with the kinds of collection, which only decide how a client names it."""
+
+    SERIES = "series"
+    FOLDER = "folder"
+    COLLECTION = "collection"
+    UNKNOWN = "unknown"
+
+    @classmethod
+    def _missing_(cls, value: object) -> CollectionType:  # noqa: ARG003
+        """Set default enum member if an unknown value is provided."""
+        return cls.UNKNOWN
+
+
 class DashboardType(StrEnum):
     """Enum with the dashboards that can be cast to a display device."""
 
