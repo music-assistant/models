@@ -766,6 +766,8 @@ class EventType(StrEnum):
     # data the id of the user
     BOOKMARKS_UPDATED = "bookmarks_updated"
     PLAYLOG_UPDATED = "playlog_updated"
+    # a podcast in the library has another latest episode; object_id and data are not set
+    LATEST_EPISODES_UPDATED = "latest_episodes_updated"
     PROVIDERS_UPDATED = "providers_updated"
     # generic event emitted by a provider instance;
     # object_id = provider instance_id (optionally suffixed with /sub_scope),
