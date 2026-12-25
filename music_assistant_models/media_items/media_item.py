@@ -529,7 +529,7 @@ class CollectionItemSerializationStrategy(SerializationStrategy):
 
 @dataclass(kw_only=True)
 class MediaCollection[M](MediaItem):
-    """Model for a Collection of MediaItems."""
+    """Model for a Collection of MediaItems, which may hold other collections."""
 
     __hash__ = _MediaItemBase.__hash__
     __eq__ = _MediaItemBase.__eq__

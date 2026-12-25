@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from contextvars import ContextVar
-from dataclasses import dataclass, fields
+from dataclasses import dataclass, field, fields
 from datetime import datetime
 from typing import Any
 
@@ -186,16 +186,23 @@ class MediaItemCollection(DataClassDictMixin):
     audiobooks collections field. One may optionally specify a certain sequence (e.g. for a book
     series), and the backend will then sort accordingly. Otherwise the collection entries will just
     be returned alphabetically.
+
+    A collection can also be a folder of the user's account at a provider, such as a playlist
+    folder. The provider then sets its provider_instance, and parents for a nested folder.
     """
 
     title: str
+    # titles of the folders above this one, outermost first, empty at the top level
+    parents: list[str] = field(default_factory=list)
+    # the account a folder belongs to, None merges the collection across providers by its title
+    provider_instance: str | None = None
     # sequence is used for sorting
     # we will first sort by number, and then alphabetically
     sequence: float | str | None = None
 
     def __hash__(self) -> int:
         """Return custom hash."""
-        return hash(self.title)
+        return hash((self.title, tuple(self.parents), self.provider_instance))
 
     def __post_serialize__(self, d: dict[str, Any]) -> dict[str, Any]:
         """Add search strings."""

@@ -1,5 +1,7 @@
 """Tests for MediaCollection."""
 
+from typing import Any
+
 import orjson
 
 from music_assistant_models.enums import MediaType
@@ -8,6 +10,7 @@ from music_assistant_models.media_items import (
     Audiobook,
     MediaCollection,
     MediaCollectionMetadata,
+    MediaItemCollection,
     MediaItemMetadata,
     media_from_dict,
 )
@@ -92,3 +95,48 @@ def test_serialization_to_and_from_json() -> None:
     original = _make_media_collection_audiobook()
     json_string = orjson.dumps(get_serializable_value(original))
     assert original == MediaCollection.from_dict(orjson.loads(json_string))
+
+
+def test_nested_collection_roundtrips() -> None:
+    """A collection inside a collection keeps its own items."""
+    original = MediaCollection(
+        item_id="folder",
+        provider="library",
+        name="Folder",
+        provider_mappings=set(),
+        items=UniqueList(
+            [
+                _make_media_collection_audiobook(),
+                Audiobook(item_id="a3", provider="library", name="book 3", provider_mappings=set()),
+            ]
+        ),
+    )
+    data = orjson.loads(orjson.dumps(get_serializable_value(original)))
+    restored: MediaCollection[Any] = MediaCollection.from_dict(data)
+    subfolder, book = restored.items
+    assert isinstance(book, Audiobook)
+    assert isinstance(subfolder, MediaCollection)
+    assert [item.name for item in subfolder.items] == ["book 1", "book 2"]
+    assert subfolder.metadata.total_items == 3
+
+
+def test_item_collection_without_folder_fields() -> None:
+    """An entry stored before the folder fields existed is a top level collection."""
+    assert MediaItemCollection.from_dict({"title": "Series", "sequence": 1}) == MediaItemCollection(
+        title="Series", sequence=1, parents=[], provider_instance=None
+    )
+
+
+def test_item_collection_folders_with_the_same_title() -> None:
+    """Folders of the same title stay apart by their parents and account."""
+    folders = [
+        MediaItemCollection(title="Rock"),
+        MediaItemCollection(title="Rock", provider_instance="account_1"),
+        MediaItemCollection(title="Rock", provider_instance="account_2"),
+        MediaItemCollection(title="Rock", parents=["90s"], provider_instance="account_1"),
+        MediaItemCollection(title="Rock", parents=["80s", "90s"], provider_instance="account_1"),
+    ]
+    metadata = MediaItemMetadata(collections=UniqueList(folders))
+    restored = MediaItemMetadata.from_dict(orjson.loads(orjson.dumps(metadata.to_dict())))
+    assert restored.collections == folders
+    assert len({hash(folder) for folder in folders}) == len(folders)
