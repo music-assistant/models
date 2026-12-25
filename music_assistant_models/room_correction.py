@@ -78,6 +78,7 @@ class RoomCorrectionErrorCode(StrEnum):
 
     NO_VOLUME_CONTROL = "no_volume_control"
     GROUPED_PLAYER = "grouped_player"
+    MULTI_CHANNEL_OUTPUT = "multi_channel_output"
     ROOM_MODE = "room_mode"
     QUICK = "quick"
     PHASE_UNUSABLE = "phase_unusable"
@@ -294,6 +295,8 @@ class RoomCorrectionSetting(DataClassDictMixin):
     enabled: bool = False
     # kept while room correction is off
     profile_id: str | None = None
+    # why room correction cannot play on the player as it is set up now, None while it can
+    unavailable_reason: RoomCorrectionErrorCode | None = None
 
 
 @dataclass(kw_only=True)
