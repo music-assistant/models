@@ -411,6 +411,11 @@ class Playlist(_LocalizableTitle, MediaItem):
     # service, which follows the access of that service. Its owner is a user id, unrelated
     # to the display name in `owner` above.
     access: PlaylistAccess | None = None
+    # folder: the name of the folder this playlist is filed under, for Music
+    # Assistant's own playlists. None means unfiled (the default). Provider
+    # playlists carry no folder of their own; grouping them is a client-side
+    # presentation concern, not library state.
+    folder: str | None = None
 
     def __post_init__(self) -> None:
         """Run some basic sanity checks after init."""
