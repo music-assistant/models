@@ -259,6 +259,8 @@ class MediaItemMetadata(DataClassDictMixin):
     performers: set[str] | None = None
     preview: str | None = None
     popularity: int | None = None
+    # star rating the source holds for the item, 0.5-5.0 in half-star steps
+    rating: float | None = None
     release_date: datetime | None = None
     languages: UniqueList[str] | None = None
     # chapters is a list of available chapters, sorted by position
