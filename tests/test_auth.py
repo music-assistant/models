@@ -109,6 +109,20 @@ def test_user_email() -> None:
     assert User.from_dict(user.to_dict()).email == "testuser@example.com"
 
 
+def test_user_sign_in_fields() -> None:
+    """Test that a user has a password and no listed sign-in methods by default."""
+    # a user from an older server, without the fields, reads as a password account
+    user = User.from_dict({"user_id": "abc123", "username": "testuser", "role": "user"})
+    assert user.has_password is True
+    assert user.login_methods == []
+
+    user.has_password = False
+    user.login_methods = ["homeassistant", "oidc--abc123"]
+    restored = User.from_dict(user.to_dict())
+    assert restored.has_password is False
+    assert restored.login_methods == ["homeassistant", "oidc--abc123"]
+
+
 def test_user_identity_defaults_and_roundtrip() -> None:
     """Test the defaults of a user identity and that it round trips."""
     identity = UserIdentity.from_dict(

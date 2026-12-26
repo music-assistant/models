@@ -99,6 +99,10 @@ class User(DataClassORJSONMixin):
     allow_explicit: bool = True
     # set by an administrator; an identity provider that verified this address signs the user in
     email: str | None = None
+    has_password: bool = True
+    # the ways the user can sign in: "password" and the id of each sign-in method with a linked
+    # identity; only filled when users are listed for an administrator
+    login_methods: list[str] = field(default_factory=list)
 
 
 @dataclass
