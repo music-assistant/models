@@ -5,6 +5,7 @@ from datetime import UTC, datetime
 import pytest
 
 from music_assistant_models.auth import (
+    AuthPolicy,
     AuthProviderType,
     Role,
     Scope,
@@ -80,6 +81,22 @@ def test_sign_in_options_defaults_and_roundtrip() -> None:
         auto_launch_provider_id="homeassistant",
     )
     assert SignInOptions.from_dict(options.to_dict()) == options
+
+
+def test_auth_policy_defaults_and_roundtrip() -> None:
+    """Test that the sign-in policy defaults to password sign-in only and round trips."""
+    policy = AuthPolicy.from_dict({})
+    assert policy.password_login_enabled is True
+    assert policy.auto_launch_provider_id is None
+    assert policy.can_disable_password_login is False
+    assert policy.cannot_disable_reason is None
+
+    policy = AuthPolicy(
+        password_login_enabled=False,
+        auto_launch_provider_id="oidc--abc123",
+        can_disable_password_login=True,
+    )
+    assert AuthPolicy.from_dict(policy.to_dict()) == policy
 
 
 def test_scope_missing() -> None:

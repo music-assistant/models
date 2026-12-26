@@ -198,6 +198,20 @@ class SignInOptions(DataClassORJSONMixin):
 
 
 @dataclass
+class AuthPolicy(DataClassORJSONMixin):
+    """The sign-in policy of the server, as an administrator sets it."""
+
+    # users may sign in with their username and password
+    password_login_enabled: bool = True
+    # sign-in method the login page starts right away
+    auto_launch_provider_id: str | None = None
+    # password sign-in can be switched off right now
+    can_disable_password_login: bool = False
+    # translation key that tells why password sign-in cannot be switched off
+    cannot_disable_reason: str | None = None
+
+
+@dataclass
 class AuthToken(DataClassORJSONMixin):
     """Authentication token model."""
 
