@@ -13,3 +13,12 @@ def test_update_always_overwrites_last_musicbrainz_lookup() -> None:
     metadata = MediaItemMetadata(last_musicbrainz_lookup=100)
     metadata.update(MediaItemMetadata(last_musicbrainz_lookup=200))
     assert metadata.last_musicbrainz_lookup == 200
+
+
+def test_update_always_overwrites_rating() -> None:
+    """A newer rating replaces the stored one, and an update without a rating keeps it."""
+    metadata = MediaItemMetadata(rating=3.0)
+    metadata.update(MediaItemMetadata(rating=5.0))
+    assert metadata.rating == 5.0
+    metadata.update(MediaItemMetadata())
+    assert metadata.rating == 5.0
