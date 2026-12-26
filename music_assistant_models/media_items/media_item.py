@@ -230,6 +230,11 @@ class MediaItem(_MediaItemBase):
     metadata: MediaItemMetadata = field(default_factory=MediaItemMetadata)
     # True is a like, False a dislike, None means the user expressed nothing
     favorite: bool | None = None
+    # when the calling user liked the item; None when the item is not liked.
+    # Stamped by the library on every like, so it is the moment the like was
+    # (last) set here, which for a like reported by a music source is the
+    # moment of that sync, not of the like at the source.
+    date_favorited: datetime | None = None
     position: int | None = None  # required for playlist tracks, optional for all other
     date_added: datetime | None = None  # added to library, or to the playlist for playlist tracks
 
