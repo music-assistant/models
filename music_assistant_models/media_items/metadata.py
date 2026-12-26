@@ -315,6 +315,7 @@ class MediaItemMetadata(DataClassDictMixin):
                 and fld.name
                 in (
                     "popularity",
+                    "rating",
                     "last_refresh",
                     "last_musicbrainz_lookup",
                 )
