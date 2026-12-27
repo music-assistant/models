@@ -100,8 +100,8 @@ class User(DataClassORJSONMixin):
     # set by an administrator; an identity provider that verified this address signs the user in
     email: str | None = None
     has_password: bool = True
-    # the ways the user can sign in: "password" and the id of each sign-in method with a linked
-    # identity; only filled when users are listed for an administrator
+    # the ways the user can sign in: "password", "passkey" and the id of each sign-in method with
+    # a linked identity; only filled when users are listed for an administrator
     login_methods: list[str] = field(default_factory=list)
 
 
@@ -168,6 +168,21 @@ class UserIdentity(DataClassORJSONMixin):
 
 
 @dataclass
+class PasskeyInfo(DataClassORJSONMixin):
+    """A passkey that a user signs in with."""
+
+    credential_id: str
+    user_id: str
+    # WebAuthn relying party id: the host name the passkey works on
+    rp_id: str
+    name: str
+    # False when the server is not reachable at rp_id (any more)
+    usable: bool = True
+    created_at: datetime = field(default_factory=lambda: datetime.now(UTC))
+    last_used_at: datetime | None = None
+
+
+@dataclass
 class SignInMethod(DataClassORJSONMixin):
     """A way to sign in that the login page can offer next to the password form."""
 
@@ -195,6 +210,9 @@ class SignInOptions(DataClassORJSONMixin):
     password_enabled: bool = True
     # sign-in method to start right away instead of showing the login page
     auto_launch_provider_id: str | None = None
+    # WebAuthn relying party id for passkeys on this connection: a client on that host name can
+    # create and use one itself; None when the connection has none
+    passkey_rp_id: str | None = None
 
 
 @dataclass

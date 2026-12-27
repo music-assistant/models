@@ -7,6 +7,7 @@ import pytest
 from music_assistant_models.auth import (
     AuthPolicy,
     AuthProviderType,
+    PasskeyInfo,
     Role,
     Scope,
     SignInMethod,
@@ -65,6 +66,7 @@ def test_sign_in_options_defaults_and_roundtrip() -> None:
     assert options.methods == []
     assert options.password_enabled is True
     assert options.auto_launch_provider_id is None
+    assert options.passkey_rp_id is None
 
     options = SignInOptions(
         methods=[
@@ -79,6 +81,7 @@ def test_sign_in_options_defaults_and_roundtrip() -> None:
         ],
         password_enabled=False,
         auto_launch_provider_id="homeassistant",
+        passkey_rp_id="music.example.com",
     )
     assert SignInOptions.from_dict(options.to_dict()) == options
 
@@ -173,6 +176,30 @@ def test_user_identity_defaults_and_roundtrip() -> None:
     )
     assert identity.to_dict()["provider_type"] == "oidc"
     assert UserIdentity.from_dict(identity.to_dict()) == identity
+
+
+def test_passkey_info_defaults_and_roundtrip() -> None:
+    """Test the defaults of a passkey and that it round trips."""
+    passkey = PasskeyInfo.from_dict(
+        {
+            "credential_id": "credential1",
+            "user_id": "abc123",
+            "rp_id": "music.example.com",
+            "name": "Phone",
+        }
+    )
+    assert passkey.usable is True
+    assert passkey.last_used_at is None
+
+    passkey = PasskeyInfo(
+        credential_id="credential1",
+        user_id="abc123",
+        rp_id="music.example.com",
+        name="Phone",
+        usable=False,
+        last_used_at=datetime(2026, 1, 2, 3, 4, 5, tzinfo=UTC),
+    )
+    assert PasskeyInfo.from_dict(passkey.to_dict()) == passkey
 
 
 def test_config_providers_own_scope() -> None:
