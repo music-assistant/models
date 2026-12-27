@@ -65,13 +65,14 @@ class SummaryDialect(Dialect):
     """
     Serialization dialect for summary items.
 
-    Omits None-valued fields and (de)serializes nested metadata as its summary variant.
+    Omits None-valued and default-valued fields and (de)serializes nested
+    metadata as its summary variant.
     """
 
     omit_none = True
-    # play_count stays a full-item field (huge listing splits would bloat
-    # every payload with per-row counters); summaries omit it entirely
-    excluded_fields = {"play_count"}
+    # omit fields still at their default: keeps slim listings slim (e.g. a
+    # play_count of 0, an empty version) while real values still serialize
+    omit_default = True
     serialization_strategy = {  # noqa: RUF012
         MediaItemMetadata: {
             "serialize": lambda v: v.to_dict(),
