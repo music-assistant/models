@@ -232,6 +232,9 @@ class MediaItem(_MediaItemBase):
     favorite: bool | None = None
     position: int | None = None  # required for playlist tracks, optional for all other
     date_added: datetime | None = None  # added to library, or to the playlist for playlist tracks
+    # times the item has been played, library/database items only; the
+    # library's stored counter, already maintained for sorting and statistics
+    play_count: int = 0
 
     def __hash__(self) -> int:
         """Return hash of MediaItem."""
@@ -368,9 +371,6 @@ class Track(MediaItem):
     duration: float = 0
     artists: UniqueList[Artist | ItemMapping] = field(default_factory=UniqueList)
     last_played: int = 0  # only available for library/database items
-    # times the track has been played, library/database items only; the
-    # library's stored counter, already maintained for sorting and statistics
-    play_count: int = 0
     album: Album | ItemMapping | None = None  # required for album tracks
     disc_number: int = 0  # required for album tracks
     track_number: int = 0  # required for album tracks

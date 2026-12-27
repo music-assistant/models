@@ -69,6 +69,9 @@ class SummaryDialect(Dialect):
     """
 
     omit_none = True
+    # play_count stays a full-item field (huge listing splits would bloat
+    # every payload with per-row counters); summaries omit it entirely
+    excluded_fields = {"play_count"}
     serialization_strategy = {  # noqa: RUF012
         MediaItemMetadata: {
             "serialize": lambda v: v.to_dict(),
