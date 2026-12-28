@@ -28,7 +28,11 @@ from music_assistant_models.player import (
     PlayerSoundMode,
 )
 from music_assistant_models.provider import ProviderManifest
-from music_assistant_models.statistics import DistributionItem, ListeningTimeItem
+from music_assistant_models.statistics import (
+    DistributionItem,
+    ListeningSummary,
+    ListeningTimeItem,
+)
 from music_assistant_models.translations import TRANSLATION_RESOLVER
 
 # the strings a bound resolver would return for the keys the models look up
@@ -511,3 +515,25 @@ def test_statistics_item_without_translation_key_keeps_its_name(
         localized = item.to_dict()
     assert localized["name"] == item.name
     assert "translation_key" not in localized
+
+
+def test_listening_summary_resolves_top_genre_and_strips_machinery() -> None:
+    """A listening summary localizes its top genre, also after a round trip through a cache."""
+    summary = ListeningSummary(
+        period="2026-12-01",
+        period_start=0.0,
+        period_end=1.0,
+        total_listening_seconds=3600.0,
+        total_plays=60,
+        unique_tracks=40,
+        unique_albums=12,
+        unique_artists=8,
+        top_genre="jazz",
+        top_genre_translation_key="media.genre.jazz.name",
+    )
+    restored = ListeningSummary.from_dict(summary.to_dict())
+    assert restored == summary
+    with _resolver_active():
+        localized = restored.to_dict()
+    assert localized["top_genre"] == "Jazz (NL)"
+    assert "top_genre_translation_key" not in localized

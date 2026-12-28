@@ -70,6 +70,12 @@ class ListeningSummary(DataClassORJSONMixin):
     unique_albums: int
     unique_artists: int
     top_genre: str | None = None
+    # full relative key of the top genre's name (e.g. "media.genre.rock.name")
+    top_genre_translation_key: str | None = None
+
+    def __post_serialize__(self, d: dict[str, Any]) -> dict[str, Any]:
+        """Localize the top genre from its translation key when a resolver is active."""
+        return _localize(d, "top_genre", "top_genre_translation_key")
 
 
 @dataclass(kw_only=True)
@@ -82,13 +88,7 @@ class _LocalizableItem(DataClassORJSONMixin):
 
     def __post_serialize__(self, d: dict[str, Any]) -> dict[str, Any]:
         """Localize the name from its translation_key when a resolver is active."""
-        if self.translation_key:
-            localized = resolve_translation(self.translation_key)
-            if localized is not None:
-                d["name"] = localized
-        if translations_active():
-            d.pop("translation_key", None)
-        return d
+        return _localize(d, "name", "translation_key")
 
 
 @dataclass(kw_only=True)
@@ -145,3 +145,12 @@ class SeasonalWrap(DataClassORJSONMixin):
     # artists first played this season, only when the history reaches back far enough to tell
     new_artists: int | None = None
     top_new_artist: TopItemResult | None = None  # the most played of the new artists
+
+
+def _localize(d: dict[str, Any], field_name: str, key_name: str) -> dict[str, Any]:
+    """Localize a serialized field from its translation key, which API output leaves out."""
+    if (key := d[key_name]) and (localized := resolve_translation(key)) is not None:
+        d[field_name] = localized
+    if translations_active():
+        del d[key_name]
+    return d
