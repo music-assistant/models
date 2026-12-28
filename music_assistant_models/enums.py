@@ -445,6 +445,7 @@ class CrossfadeMode(StrEnum):
     """Enum with crossfade modes for a queue."""
 
     SMART_CROSSFADE = "smart_crossfade"  # Use smart crossfade with beat matching and EQ filters
+    RADIO_DJ_MIX = "radio_dj_mix"  # Start the next track where the playing one has ended
     STANDARD_CROSSFADE = "standard_crossfade"  # Use standard crossfade only
     # Applied by the server for an item that declares a tail overlap; never a user setting.
     VOICE_OVER = "voice_over"  # Spoken tail over the next item's start, that item ducked under it
