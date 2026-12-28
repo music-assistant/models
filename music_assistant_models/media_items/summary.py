@@ -65,8 +65,9 @@ class SummaryDialect(Dialect):
     """
     Serialization dialect for summary items.
 
-    Omits None-valued and default-valued fields and (de)serializes nested
-    metadata as its summary variant.
+    Omits None-valued fields and (de)serializes nested metadata as its summary variant.
+    Client-facing fields (media_type, available, provider_mappings) are emitted
+    even at their defaults.
     """
 
     omit_none = True
@@ -99,6 +100,9 @@ class _SummaryBase:
     provider_mappings: set[ProviderMapping] = field(default_factory=set)
     available: bool = True
     metadata: MediaItemMetadata = field(default_factory=MediaItemMetadataSummary)
+    # play_count is a full-item field: summaries never carry it, so it stays
+    # None here and omit_none drops it from slim listing payloads entirely
+    play_count: int | None = None
 
 
 @dataclass(kw_only=True, eq=False)
