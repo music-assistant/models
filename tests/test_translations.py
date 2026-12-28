@@ -4,6 +4,8 @@ from collections.abc import Iterator
 from contextlib import contextmanager
 from typing import Any
 
+import pytest
+
 from music_assistant_models.background_task import BackgroundTask
 from music_assistant_models.config_entries import ConfigEntry, ConfigValueOption
 from music_assistant_models.enums import ConfigEntryType, MediaType, ProviderType
@@ -26,6 +28,7 @@ from music_assistant_models.player import (
     PlayerSoundMode,
 )
 from music_assistant_models.provider import ProviderManifest
+from music_assistant_models.statistics import DistributionItem, ListeningTimeItem
 from music_assistant_models.translations import TRANSLATION_RESOLVER
 
 # the strings a bound resolver would return for the keys the models look up
@@ -228,6 +231,21 @@ def test_genre_content_type_uses_distinct_translation_namespace() -> None:
         assert podcast.to_dict()["name"] == "Komedie (podcast)"
         # audiobook gets its own media.audiobook_genre.* namespace
         assert audiobook.to_dict()["name"] == "Geschiedenis (audioboek)"
+
+
+def test_genre_name_translation_key() -> None:
+    """The key of a genre's name follows its taxonomy, and its name when no key is stored."""
+    tagged = Genre(item_id="1", provider="library", name="Hip-Hop", provider_mappings=set())
+    assert tagged.name_translation_key == "media.genre.hip_hop.name"
+    podcast = Genre(
+        item_id="2",
+        provider="library",
+        name="Comedy shows",
+        translation_key="comedy",
+        content_type=MediaType.PODCAST,
+        provider_mappings=set(),
+    )
+    assert podcast.name_translation_key == "media.podcast_genre.comedy.name"
 
 
 def test_playlist_resolves_static_name_and_with_params() -> None:
@@ -453,3 +471,43 @@ def test_config_value_option_value_first() -> None:
     assert ConfigValueOption("the_value").value == "the_value"
     option = ConfigValueOption("the_value", title="Title")
     assert (option.value, option.title) == ("the_value", "Title")
+
+
+@pytest.mark.parametrize(
+    "item",
+    [
+        DistributionItem(name="jazz", translation_key="media.genre.jazz.name", value=3),
+        ListeningTimeItem(name="jazz", translation_key="media.genre.jazz.name", minutes=12.5),
+    ],
+)
+def test_statistics_item_resolves_name_and_strips_machinery(
+    item: DistributionItem | ListeningTimeItem,
+) -> None:
+    """A statistics item localizes its name, also after a round trip through a cache."""
+    # no resolver -> stored name and key kept
+    plain = item.to_dict()
+    assert plain["name"] == "jazz"
+    assert plain["translation_key"] == "media.genre.jazz.name"
+    restored = type(item).from_dict(plain)
+    # resolver bound -> localized name, machinery stripped from the wire
+    with _resolver_active():
+        localized = restored.to_dict()
+    assert localized["name"] == "Jazz (NL)"
+    assert "translation_key" not in localized
+
+
+@pytest.mark.parametrize(
+    "item",
+    [
+        DistributionItem(name="1990s", value=3),
+        ListeningTimeItem(name="An artist", minutes=12.5),
+    ],
+)
+def test_statistics_item_without_translation_key_keeps_its_name(
+    item: DistributionItem | ListeningTimeItem,
+) -> None:
+    """A statistics item without a translation key, such as a decade, keeps its name."""
+    with _resolver_active():
+        localized = item.to_dict()
+    assert localized["name"] == item.name
+    assert "translation_key" not in localized

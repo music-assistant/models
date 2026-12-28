@@ -3,10 +3,12 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field
+from typing import Any
 
 from mashumaro.mixins.orjson import DataClassORJSONMixin
 
 from music_assistant_models.media_items import ItemMapping
+from music_assistant_models.translations import resolve_translation, translations_active
 
 
 @dataclass(kw_only=True, eq=False)
@@ -56,7 +58,7 @@ class ListeningSummary(DataClassORJSONMixin):
     """Aggregated listening statistics for a time period.
 
     The listening time is an estimate: each completed play counts at the length of its track.
-    The unique counts only cover plays that resolve to a library item.
+    The unique tracks and artists cover all plays, the unique albums only plays of library tracks.
     """
 
     period: str
@@ -71,10 +73,28 @@ class ListeningSummary(DataClassORJSONMixin):
 
 
 @dataclass(kw_only=True)
-class DistributionItem(DataClassORJSONMixin):
-    """A single item in a distribution chart (e.g., genre or artist distribution)."""
+class _LocalizableItem(DataClassORJSONMixin):
+    """A named item whose name reads in the language of the API client it is sent to."""
 
     name: str
+    # full relative key of the name (e.g. "media.genre.rock.name"), None for a name without one
+    translation_key: str | None = None
+
+    def __post_serialize__(self, d: dict[str, Any]) -> dict[str, Any]:
+        """Localize the name from its translation_key when a resolver is active."""
+        if self.translation_key:
+            localized = resolve_translation(self.translation_key)
+            if localized is not None:
+                d["name"] = localized
+        if translations_active():
+            d.pop("translation_key", None)
+        return d
+
+
+@dataclass(kw_only=True)
+class DistributionItem(_LocalizableItem):
+    """A single item in a distribution chart (e.g., genre or artist distribution)."""
+
     value: int
 
 
@@ -96,10 +116,9 @@ class HeatmapPoint(DataClassORJSONMixin):
 
 
 @dataclass(kw_only=True)
-class ListeningTimeItem(DataClassORJSONMixin):
+class ListeningTimeItem(_LocalizableItem):
     """An item with total listening time (e.g., artist or genre listening time)."""
 
-    name: str
     minutes: float
     item: ItemMapping | None = None  # the artist when grouped by artist, None for a genre
 
