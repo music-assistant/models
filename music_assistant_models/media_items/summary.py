@@ -71,9 +71,6 @@ class SummaryDialect(Dialect):
     """
 
     omit_none = True
-    # omit fields still at their default: keeps slim listings slim (e.g. a
-    # play_count of 0, an empty version) while real values still serialize
-    omit_default = True
     serialization_strategy = {  # noqa: RUF012
         MediaItemMetadata: {
             "serialize": lambda v: v.to_dict(),
