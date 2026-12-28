@@ -647,6 +647,7 @@ class PlayerFeature(StrEnum):
     power: The player has a native/dedicated power control.
     volume: The player supports adjusting the volume.
     mute: The player supports muting the volume.
+    smooth_volume: The player can glide its volume to a new level instead of jumping to it.
     set_members: The player supports grouping with other players.
     multi_device_dsp: The player supports per-device DSP when grouped.
     accurate_time: The player provides millisecond accurate timing information.
@@ -663,6 +664,7 @@ class PlayerFeature(StrEnum):
     VOLUME_SET = "volume_set"
     VOLUME_STEP = "volume_step"
     VOLUME_MUTE = "volume_mute"
+    SMOOTH_VOLUME = "smooth_volume"
     PAUSE = "pause"
     SET_MEMBERS = "set_members"
     MULTI_DEVICE_DSP = "multi_device_dsp"
