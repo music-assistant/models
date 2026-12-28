@@ -284,6 +284,11 @@ class Genre(_LocalizableName, MediaItem):
             return f"{self.content_type.value}_genre"
         return "genre"
 
+    @property
+    def name_translation_key(self) -> str:
+        """Return the full relative translation key of the name (e.g. "media.genre.rock.name")."""
+        return f"{self._translation_base()}.name"
+
     def __post_init__(self) -> None:
         """Call after init."""
         super().__post_init__()
