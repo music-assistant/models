@@ -22,8 +22,8 @@ class FavoriteUpdate(DataClassDictMixin):
     item_id: str
     # True is a like, False a dislike, None means the user cleared their choice
     favorite: bool | None
+    # the user whose state changed; a client only applies the update for its own user
+    user_id: str
     # the user's own star rating (0.5-5.0 in half-star steps); None means the
     # user has no rating of their own, so the source rating applies
     rating: float | None = None
-    # the user whose state changed; a client only applies the update for its own user
-    user_id: str
