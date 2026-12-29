@@ -28,8 +28,7 @@ class UniqueList(list[_T]):
 
     def extend(self, other: Iterable[_T]) -> None:
         """Extend list."""
-        for item in other:
-            self.append(item)
+        super().extend([x for x in UniqueList(other) if x not in self])
 
     def set(self, items: Iterable[_T]) -> None:
         """Set items in the list."""
