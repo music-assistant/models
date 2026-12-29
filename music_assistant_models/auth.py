@@ -183,6 +183,33 @@ class PasskeyInfo(DataClassORJSONMixin):
 
 
 @dataclass
+class DeviceSignIn(DataClassORJSONMixin):
+    """A sign-in that a device started, for a signed-in user to approve on another device."""
+
+    # secret of the device, which it asks the outcome with
+    device_code: str
+    # short code that the device shows and the user approves
+    user_code: str
+    # link for a QR code: opens the web app with the user code filled in
+    verification_url: str
+    # seconds until the sign-in expires
+    expires_in: int
+    # seconds the device waits between two polls
+    interval: int
+
+
+@dataclass
+class DeviceSignInRequest(DataClassORJSONMixin):
+    """The sign-in of a device as the user who is asked to approve it gets to see it."""
+
+    user_code: str
+    # name that the device gave itself
+    device_name: str
+    # seconds until the sign-in expires
+    expires_in: int
+
+
+@dataclass
 class SignInMethod(DataClassORJSONMixin):
     """A way to sign in that the login page can offer next to the password form."""
 
