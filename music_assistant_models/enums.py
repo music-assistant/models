@@ -403,6 +403,18 @@ class ContentType(StrEnum):
         return cls.PCM_S32LE
 
 
+class SpatialFormat(StrEnum):
+    """Enum with the spatial audio formats a stream can carry on top of its channels."""
+
+    DOLBY_ATMOS = "dolby_atmos"
+    UNKNOWN = "unknown"
+
+    @classmethod
+    def _missing_(cls, value: object) -> SpatialFormat:  # noqa: ARG003
+        """Set default enum member if an unknown value is provided."""
+        return cls.UNKNOWN
+
+
 class QueueOption(StrEnum):
     """Enum representation of the queue (play) options.
 
