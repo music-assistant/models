@@ -216,5 +216,7 @@ class ProviderInstance(DataClassORJSONMixin):
     available: bool
     is_streaming_provider: bool | None = None  # music providers only
     supported_artist_types: set[ArtistType] = field(default_factory=set)  # music providers only
+    # owner: user id of the owner of a music source, None without one and for other providers
+    owner: str | None = None
     # lookup_key: kept for backwards compatibility; mirrors the server wire value (== instance_id)
     lookup_key: str | None = None
