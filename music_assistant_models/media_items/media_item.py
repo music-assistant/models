@@ -235,6 +235,10 @@ class MediaItem(_MediaItemBase):
     # times the item has been played, library/database items only; the
     # library's stored counter, already maintained for sorting and statistics
     play_count: int = 0
+    # times the item was skipped (started, then abandoned before halfway);
+    # tracks only in practice, kept on the base like play_count so every
+    # full item reports it and summaries omit it (see summary.py)
+    skip_count: int = 0
 
     def __hash__(self) -> int:
         """Return hash of MediaItem."""

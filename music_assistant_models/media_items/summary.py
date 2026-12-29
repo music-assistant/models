@@ -100,6 +100,8 @@ class _SummaryBase:
     # play_count is a full-item field: summaries never carry it, so it stays
     # None here and omit_none drops it from slim listing payloads entirely
     play_count: int | None = None
+    # skip_count likewise: a full-item field summaries never carry
+    skip_count: int | None = None
 
 
 @dataclass(kw_only=True, eq=False)
