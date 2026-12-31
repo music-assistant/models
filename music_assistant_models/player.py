@@ -398,6 +398,10 @@ class Player(DataClassDictMixin):
     # can_group_with: return set of player_id's this player can group/sync with
     can_group_with: set[str] = field(default_factory=set)
 
+    # grouping_locked: if the provider keeps the grouping of this player read-only,
+    # so it takes no members and can not be added to a group either
+    grouping_locked: bool = False
+
     # synced_to: player_id of the player this player is currently synced to
     # also referred to as "sync leader"; the id as the device reports it
     # when that leader is not a known player
