@@ -4,13 +4,19 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from contextvars import ContextVar
-from dataclasses import dataclass, fields
+from dataclasses import dataclass, field, fields
 from datetime import datetime
 from typing import Any
 
 from mashumaro import DataClassDictMixin
 
-from music_assistant_models.enums import ArtistEntityType, ImageType, LinkType, LyricsKind
+from music_assistant_models.enums import (
+    ArtistEntityType,
+    CollectionType,
+    ImageType,
+    LinkType,
+    LyricsKind,
+)
 from music_assistant_models.helpers import create_safe_string, create_sort_name, merge_lists
 from music_assistant_models.unique_list import UniqueList
 
@@ -186,16 +192,29 @@ class MediaItemCollection(DataClassDictMixin):
     audiobooks collections field. One may optionally specify a certain sequence (e.g. for a book
     series), and the backend will then sort accordingly. Otherwise the collection entries will just
     be returned alphabetically.
+
+    A collection can also belong to the user's account at a provider, such as a playlist folder
+    or a nested series. The provider then sets its provider_instance, and the parents when it is
+    inside another collection.
     """
 
     title: str
+    # entries stored without a type are series
+    collection_type: CollectionType = CollectionType.SERIES
+    # titles of the collections above this one, outermost first, only used with a provider_instance
+    parents: list[str] = field(default_factory=list)
+    # the account this collection belongs to, None merges it across providers by its title
+    provider_instance: str | None = None
     # sequence is used for sorting
     # we will first sort by number, and then alphabetically
     sequence: float | str | None = None
+    # where the item, or the collection it is in, belongs in each of the parents
+    # one entry per parent, or empty if unknown
+    parent_sequences: list[float | str | None] = field(default_factory=list)
 
     def __hash__(self) -> int:
         """Return custom hash."""
-        return hash(self.title)
+        return hash((self.title, tuple(self.parents), self.provider_instance))
 
     def __post_serialize__(self, d: dict[str, Any]) -> dict[str, Any]:
         """Add search strings."""

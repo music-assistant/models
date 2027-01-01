@@ -1,13 +1,16 @@
 """Tests for MediaCollection."""
 
+from typing import Any
+
 import orjson
 
-from music_assistant_models.enums import MediaType
+from music_assistant_models.enums import CollectionType, MediaType
 from music_assistant_models.helpers import get_serializable_value
 from music_assistant_models.media_items import (
     Audiobook,
     MediaCollection,
     MediaCollectionMetadata,
+    MediaItemCollection,
     MediaItemMetadata,
     media_from_dict,
 )
@@ -20,6 +23,7 @@ def _make_media_collection_audiobook() -> MediaCollection:
         item_id="audiobook_collection",
         provider="library",
         name="Audiobook Collection",
+        collection_type=CollectionType.SERIES,
         provider_mappings=set(),
         items=UniqueList(
             [
@@ -60,6 +64,12 @@ def test_media_collection_serialize_roundtrip() -> None:
     assert restored.to_dict() == data
     assert isinstance(restored.metadata, MediaCollectionMetadata)
     assert restored.metadata.in_progress is True
+    assert restored.collection_type is CollectionType.SERIES
+    # a server older than the field, and one with a newer type
+    del data["collection_type"]
+    assert MediaCollection.from_dict(data).collection_type is CollectionType.COLLECTION
+    data["collection_type"] = "box_set"
+    assert MediaCollection.from_dict(data).collection_type is CollectionType.UNKNOWN
     # a client that only knows the plain metadata still reads it
     assert MediaItemMetadata.from_dict(data["metadata"]).images is None
 
@@ -92,3 +102,58 @@ def test_serialization_to_and_from_json() -> None:
     original = _make_media_collection_audiobook()
     json_string = orjson.dumps(get_serializable_value(original))
     assert original == MediaCollection.from_dict(orjson.loads(json_string))
+
+
+def test_nested_collection_roundtrips() -> None:
+    """A collection inside a collection keeps its own items."""
+    original = MediaCollection(
+        item_id="folder",
+        provider="library",
+        name="Folder",
+        provider_mappings=set(),
+        items=UniqueList(
+            [
+                _make_media_collection_audiobook(),
+                Audiobook(item_id="a3", provider="library", name="book 3", provider_mappings=set()),
+            ]
+        ),
+    )
+    data = orjson.loads(orjson.dumps(get_serializable_value(original)))
+    restored: MediaCollection[Any] = MediaCollection.from_dict(data)
+    subfolder, book = restored.items
+    assert isinstance(book, Audiobook)
+    assert isinstance(subfolder, MediaCollection)
+    assert [item.name for item in subfolder.items] == ["book 1", "book 2"]
+    assert subfolder.metadata.total_items == 3
+
+
+def test_item_collection_without_folder_fields() -> None:
+    """An entry stored before the folder fields existed is a top level series."""
+    assert MediaItemCollection.from_dict({"title": "Series", "sequence": 1}) == MediaItemCollection(
+        title="Series",
+        collection_type=CollectionType.SERIES,
+        sequence=1,
+        parents=[],
+        provider_instance=None,
+        parent_sequences=[],
+    )
+
+
+def test_item_collection_folders_with_the_same_title() -> None:
+    """Folders of the same title stay apart by their parents and account."""
+    folders = [
+        MediaItemCollection(title="Rock"),
+        MediaItemCollection(title="Rock", provider_instance="account_1"),
+        MediaItemCollection(title="Rock", provider_instance="account_2"),
+        MediaItemCollection(title="Rock", parents=["90s"], provider_instance="account_1"),
+        MediaItemCollection(
+            title="Rock",
+            parents=["80s", "90s"],
+            provider_instance="account_1",
+            parent_sequences=[2.5, None],
+        ),
+    ]
+    metadata = MediaItemMetadata(collections=UniqueList(folders))
+    restored = MediaItemMetadata.from_dict(orjson.loads(orjson.dumps(metadata.to_dict())))
+    assert restored.collections == folders
+    assert len({hash(folder) for folder in folders}) == len(folders)
