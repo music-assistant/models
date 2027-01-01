@@ -53,7 +53,7 @@ class MediaType(StrEnum, metaclass=MediaTypeMeta):
 
 
 class CollectionType(StrEnum):
-    """Enum with the kinds of collection, which only decide how a client names it."""
+    """Enum with collection types, which only decide what a client calls a collection."""
 
     SERIES = "series"
     FOLDER = "folder"
