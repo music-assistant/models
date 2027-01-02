@@ -131,6 +131,8 @@ class SearchResults(DataClassDictMixin):
     audiobooks: Sequence[Audiobook | ItemMapping] = field(default_factory=list)
     podcasts: Sequence[Podcast | ItemMapping] = field(default_factory=list)
     sound_effects: Sequence[SoundEffect | ItemMapping] = field(default_factory=list)
+    # library only, such as audiobook series and playlist folders
+    collections: Sequence[MediaCollection[Any]] = field(default_factory=list)
 
 
 def media_from_dict(media_item: dict[str, Any]) -> MediaItemType | ItemMapping:

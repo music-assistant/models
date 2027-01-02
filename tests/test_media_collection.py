@@ -12,6 +12,7 @@ from music_assistant_models.media_items import (
     MediaCollectionMetadata,
     MediaItemCollection,
     MediaItemMetadata,
+    SearchResults,
     media_from_dict,
 )
 from music_assistant_models.media_items.media_item import ItemMapping
@@ -125,6 +126,17 @@ def test_nested_collection_roundtrips() -> None:
     assert isinstance(subfolder, MediaCollection)
     assert [item.name for item in subfolder.items] == ["book 1", "book 2"]
     assert subfolder.metadata.total_items == 3
+
+
+def test_search_results_with_a_collection() -> None:
+    """A found collection keeps its items, and an older server sends no collections."""
+    original = SearchResults(collections=[_make_media_collection_audiobook()])
+    data = orjson.loads(orjson.dumps(get_serializable_value(original)))
+    (found,) = SearchResults.from_dict(data).collections
+    assert found.collection_type is CollectionType.SERIES
+    assert [item.name for item in found.items] == ["book 1", "book 2"]
+    del data["collections"]
+    assert SearchResults.from_dict(data).collections == []
 
 
 def test_item_collection_without_folder_fields() -> None:
