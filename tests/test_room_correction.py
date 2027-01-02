@@ -12,6 +12,7 @@ from music_assistant_models.room_correction import (
     RoomCorrectionProfile,
     RoomCorrectionResult,
     RoomCorrectionSession,
+    RoomCorrectionSetting,
     RoomCorrectionState,
     RoomCorrectionVariant,
 )
@@ -44,6 +45,22 @@ def test_session_round_trips_with_a_result() -> None:
     variants = session.result.variants
     assert variants[RoomCorrectionVariant.BASS_TIMING].not_allowed == RoomCorrectionErrorCode.QUICK
     assert RoomCorrectionSession.from_dict(session.to_dict()) == session
+
+
+def test_setting_carries_why_room_correction_cannot_play() -> None:
+    """A setting reads back the reason it cannot play, and one without a reason has none."""
+    data = {
+        "player_id": "player",
+        "enabled": True,
+        "profile_id": "p",
+        "unavailable_reason": "multi_channel_output",
+    }
+
+    setting = RoomCorrectionSetting.from_dict(data)
+
+    assert setting.unavailable_reason == RoomCorrectionErrorCode.MULTI_CHANNEL_OUTPUT
+    assert RoomCorrectionSetting.from_dict(setting.to_dict()) == setting
+    assert RoomCorrectionSetting.from_dict({"player_id": "player"}).unavailable_reason is None
 
 
 @pytest.mark.parametrize(

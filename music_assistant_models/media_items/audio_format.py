@@ -7,7 +7,7 @@ from typing import Any
 
 from mashumaro import DataClassDictMixin
 
-from music_assistant_models.enums import ContentType
+from music_assistant_models.enums import ContentType, SpatialFormat
 
 MetadataTypes = int | bool | str | list[str]
 
@@ -23,6 +23,8 @@ class AudioFormat(DataClassDictMixin):
     channels: int = 2
     output_format_str: str = ""
     bit_rate: int | None = None  # optional bitrate in kbps
+    # the spatial audio the stream carries on top of its channels, None for plain channels
+    spatial_format: SpatialFormat | None = None
 
     def __post_init__(self) -> None:
         """Execute actions after init."""
@@ -69,9 +71,9 @@ class AudioFormat(DataClassDictMixin):
         """
         Check equality on content type, sample rate, bit depth and channel count.
 
-        The other fields take no part: ``codec_type`` and ``bit_rate`` are filled in
-        while ffmpeg probes the stream, and ``output_format_str`` describes how the
-        audio is rendered rather than what it is.
+        The other fields take no part: ``codec_type``, ``bit_rate`` and ``spatial_format``
+        are filled in while ffmpeg probes the stream, and ``output_format_str`` describes
+        how the audio is rendered rather than what it is.
         """
         if not isinstance(other, AudioFormat):
             return NotImplemented

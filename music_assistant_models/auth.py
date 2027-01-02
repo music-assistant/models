@@ -97,6 +97,12 @@ class User(DataClassORJSONMixin):
     provider_filter: list[str] = field(default_factory=list)
     player_filter: list[str] = field(default_factory=list)
     allow_explicit: bool = True
+    # set by an administrator; an identity provider that verified this address signs the user in
+    email: str | None = None
+    has_password: bool = True
+    # the ways the user can sign in: "password", "passkey" and the id of each sign-in method with
+    # a linked identity; only filled when users are listed for an administrator
+    login_methods: list[str] = field(default_factory=list)
 
 
 @dataclass
@@ -142,6 +148,68 @@ class UserAuthProvider(DataClassORJSONMixin):
 
 
 @dataclass
+class UserIdentity(DataClassORJSONMixin):
+    """An account at an identity provider that a user signs in with."""
+
+    identity_id: str
+    user_id: str
+    provider_type: AuthProviderType
+    # "homeassistant" or the instance id of the auth provider that verified the identity
+    provider_id: str
+    # name of that provider, as on its sign-in button
+    provider_name: str
+    issuer: str
+    # the profile the identity provider gave at the last sign-in
+    email: str | None = None
+    email_verified: bool = False
+    display_name: str | None = None
+    created_at: datetime = field(default_factory=lambda: datetime.now(UTC))
+    last_login_at: datetime | None = None
+
+
+@dataclass
+class PasskeyInfo(DataClassORJSONMixin):
+    """A passkey that a user signs in with."""
+
+    credential_id: str
+    user_id: str
+    # WebAuthn relying party id: the host name the passkey works on
+    rp_id: str
+    name: str
+    # False when the server is not reachable at rp_id (any more)
+    usable: bool = True
+    created_at: datetime = field(default_factory=lambda: datetime.now(UTC))
+    last_used_at: datetime | None = None
+
+
+@dataclass
+class DeviceSignIn(DataClassORJSONMixin):
+    """A sign-in that a device started, for a signed-in user to approve on another device."""
+
+    # secret of the device, which it asks the outcome with
+    device_code: str
+    # short code that the device shows and the user approves
+    user_code: str
+    # link for a QR code: opens the web app with the user code filled in
+    verification_url: str
+    # seconds until the sign-in expires
+    expires_in: int
+    # seconds the device waits between two polls
+    interval: int
+
+
+@dataclass
+class DeviceSignInRequest(DataClassORJSONMixin):
+    """The sign-in of a device as the user who is asked to approve it gets to see it."""
+
+    user_code: str
+    # name that the device gave itself
+    device_name: str
+    # seconds until the sign-in expires
+    expires_in: int
+
+
+@dataclass
 class SignInMethod(DataClassORJSONMixin):
     """A way to sign in that the login page can offer next to the password form."""
 
@@ -169,6 +237,23 @@ class SignInOptions(DataClassORJSONMixin):
     password_enabled: bool = True
     # sign-in method to start right away instead of showing the login page
     auto_launch_provider_id: str | None = None
+    # WebAuthn relying party id for passkeys on this connection: a client on that host name can
+    # create and use one itself; None when the connection has none
+    passkey_rp_id: str | None = None
+
+
+@dataclass
+class AuthPolicy(DataClassORJSONMixin):
+    """The sign-in policy of the server, as an administrator sets it."""
+
+    # users may sign in with their username and password
+    password_login_enabled: bool = True
+    # sign-in method the login page starts right away
+    auto_launch_provider_id: str | None = None
+    # password sign-in can be switched off right now
+    can_disable_password_login: bool = False
+    # translation key that tells why password sign-in cannot be switched off
+    cannot_disable_reason: str | None = None
 
 
 @dataclass

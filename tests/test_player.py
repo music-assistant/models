@@ -140,6 +140,21 @@ def test_payload_without_private_key_deserializes() -> None:
     assert Player.from_dict(legacy).private is False
 
 
+def test_grouping_locked_serialize_roundtrip() -> None:
+    """The grouping lock is off by default and is kept across serialization."""
+    player = _player()
+    assert player.to_dict()["grouping_locked"] is False
+    player.grouping_locked = True
+    assert Player.from_dict(player.to_dict()).grouping_locked is True
+
+
+def test_payload_without_grouping_locked_key_deserializes() -> None:
+    """Payloads from older servers without the grouping_locked key still deserialize."""
+    legacy = _player().to_dict()
+    legacy.pop("grouping_locked")
+    assert Player.from_dict(legacy).grouping_locked is False
+
+
 def test_active_source_audio_serializes_as_explicit_null() -> None:
     """A player without active source audio details serializes an explicit null.
 

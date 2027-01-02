@@ -285,6 +285,11 @@ class Genre(_LocalizableName, MediaItem):
             return f"{self.content_type.value}_genre"
         return "genre"
 
+    @property
+    def name_translation_key(self) -> str:
+        """Return the full relative translation key of the name (e.g. "media.genre.rock.name")."""
+        return f"{self._translation_base()}.name"
+
     def __post_init__(self) -> None:
         """Call after init."""
         super().__post_init__()
@@ -704,6 +709,8 @@ class RecommendationFolder(BrowseFolder):
     supports_provider_filter: bool = False
     # whether this row's items endpoint can leave out fully played items
     supports_hide_played: bool = False
+    # whether this row's items endpoint can add the next audiobook of collections
+    supports_include_next_in_collection: bool = False
 
     @property
     def _translation_group(self) -> str:

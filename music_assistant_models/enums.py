@@ -53,7 +53,7 @@ class MediaType(StrEnum, metaclass=MediaTypeMeta):
 
 
 class CollectionType(StrEnum):
-    """Enum with the kinds of collection, which only decide how a client names it."""
+    """Enum with collection types, which only decide what a client calls a collection."""
 
     SERIES = "series"
     FOLDER = "folder"
@@ -417,6 +417,18 @@ class ContentType(StrEnum):
         return cls.PCM_S32LE
 
 
+class SpatialFormat(StrEnum):
+    """Enum with the spatial audio formats a stream can carry on top of its channels."""
+
+    DOLBY_ATMOS = "dolby_atmos"
+    UNKNOWN = "unknown"
+
+    @classmethod
+    def _missing_(cls, value: object) -> SpatialFormat:  # noqa: ARG003
+        """Set default enum member if an unknown value is provided."""
+        return cls.UNKNOWN
+
+
 class QueueOption(StrEnum):
     """Enum representation of the queue (play) options.
 
@@ -661,6 +673,7 @@ class PlayerFeature(StrEnum):
     power: The player has a native/dedicated power control.
     volume: The player supports adjusting the volume.
     mute: The player supports muting the volume.
+    smooth_volume: The player can glide its volume to a new level instead of jumping to it.
     set_members: The player supports grouping with other players.
     multi_device_dsp: The player supports per-device DSP when grouped.
     accurate_time: The player provides millisecond accurate timing information.
@@ -677,6 +690,7 @@ class PlayerFeature(StrEnum):
     VOLUME_SET = "volume_set"
     VOLUME_STEP = "volume_step"
     VOLUME_MUTE = "volume_mute"
+    SMOOTH_VOLUME = "smooth_volume"
     PAUSE = "pause"
     SET_MEMBERS = "set_members"
     MULTI_DEVICE_DSP = "multi_device_dsp"

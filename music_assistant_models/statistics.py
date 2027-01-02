@@ -3,10 +3,12 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field
+from typing import Any
 
 from mashumaro.mixins.orjson import DataClassORJSONMixin
 
 from music_assistant_models.media_items import ItemMapping
+from music_assistant_models.translations import resolve_translation, translations_active
 
 
 @dataclass(kw_only=True, eq=False)
@@ -56,7 +58,7 @@ class ListeningSummary(DataClassORJSONMixin):
     """Aggregated listening statistics for a time period.
 
     The listening time is an estimate: each completed play counts at the length of its track.
-    The unique counts only cover plays that resolve to a library item.
+    The unique tracks and artists cover all plays, the unique albums only plays of library tracks.
     """
 
     period: str
@@ -68,13 +70,31 @@ class ListeningSummary(DataClassORJSONMixin):
     unique_albums: int
     unique_artists: int
     top_genre: str | None = None
+    # full relative key of the top genre's name (e.g. "media.genre.rock.name")
+    top_genre_translation_key: str | None = None
+
+    def __post_serialize__(self, d: dict[str, Any]) -> dict[str, Any]:
+        """Localize the top genre from its translation key when a resolver is active."""
+        return _localize(d, "top_genre", "top_genre_translation_key")
 
 
 @dataclass(kw_only=True)
-class DistributionItem(DataClassORJSONMixin):
-    """A single item in a distribution chart (e.g., genre or artist distribution)."""
+class _LocalizableItem(DataClassORJSONMixin):
+    """A named item whose name reads in the language of the API client it is sent to."""
 
     name: str
+    # full relative key of the name (e.g. "media.genre.rock.name"), None for a name without one
+    translation_key: str | None = None
+
+    def __post_serialize__(self, d: dict[str, Any]) -> dict[str, Any]:
+        """Localize the name from its translation_key when a resolver is active."""
+        return _localize(d, "name", "translation_key")
+
+
+@dataclass(kw_only=True)
+class DistributionItem(_LocalizableItem):
+    """A single item in a distribution chart (e.g., genre or artist distribution)."""
+
     value: int
 
 
@@ -96,10 +116,9 @@ class HeatmapPoint(DataClassORJSONMixin):
 
 
 @dataclass(kw_only=True)
-class ListeningTimeItem(DataClassORJSONMixin):
+class ListeningTimeItem(_LocalizableItem):
     """An item with total listening time (e.g., artist or genre listening time)."""
 
-    name: str
     minutes: float
     item: ItemMapping | None = None  # the artist when grouped by artist, None for a genre
 
@@ -126,3 +145,12 @@ class SeasonalWrap(DataClassORJSONMixin):
     # artists first played this season, only when the history reaches back far enough to tell
     new_artists: int | None = None
     top_new_artist: TopItemResult | None = None  # the most played of the new artists
+
+
+def _localize(d: dict[str, Any], field_name: str, key_name: str) -> dict[str, Any]:
+    """Localize a serialized field from its translation key, which API output leaves out."""
+    if (key := d[key_name]) and (localized := resolve_translation(key)) is not None:
+        d[field_name] = localized
+    if translations_active():
+        del d[key_name]
+    return d

@@ -102,3 +102,17 @@ def test_recommendation_folder_supports_hide_played_backwards_compatible() -> No
     del data["supports_hide_played"]
     restored = RecommendationFolder.from_dict(data)
     assert restored.supports_hide_played is False
+
+
+def test_recommendation_folder_supports_include_next_in_collection() -> None:
+    """supports_include_next_in_collection roundtrips and defaults to False when missing."""
+    folder = RecommendationFolder(
+        item_id="in_progress",
+        provider="library",
+        name="In progress",
+        supports_include_next_in_collection=True,
+    )
+    data = folder.to_dict()
+    assert RecommendationFolder.from_dict(data).supports_include_next_in_collection is True
+    del data["supports_include_next_in_collection"]
+    assert RecommendationFolder.from_dict(data).supports_include_next_in_collection is False
